@@ -9,7 +9,7 @@ from .server import serve
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="python -m hoops")
+    parser = argparse.ArgumentParser(prog="python -m ratings")
     commands = parser.add_subparsers(dest="action", required=True)
     for action in ("sync", "refresh"):
         p = commands.add_parser(
@@ -38,7 +38,7 @@ def main():
         build()
     if args.action in ("build", "refresh", "ratings"):
         if not DATABASE.exists():
-            parser.error("Run python -m hoops refresh first.")
+            parser.error("Run python -m ratings refresh first.")
         from .replay import build_ratings
 
         with duckdb.connect(str(DATABASE), read_only=True) as db:
@@ -51,7 +51,7 @@ def main():
             parser.error("No eligible games. Refresh a season from 2008 onward.")
     if args.action in ("serve", "ask", "coverage"):
         if not DATABASE.exists():
-            parser.error("Run python -m hoops refresh first.")
+            parser.error("Run python -m ratings refresh first.")
         if args.action == "serve":
             serve(args.port)
         else:

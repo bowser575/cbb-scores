@@ -42,7 +42,7 @@ Games: 58,771, 25,107 and 2,150. The 2026–27 column runs through December 21, 
 
 ## 1. Original model (December 22, 2026)
 
-Ridge-adjusted offense, defense and pace from scores alone. A nine-candidate search on 2009–18 chose a 95-day half-life, four games of preseason weight and 90% carryover. `hoops.tune` repeats it.
+Ridge-adjusted offense, defense and pace from scores alone. A nine-candidate search on 2009–18 chose a 95-day half-life, four games of preseason weight and 90% carryover. `ratings.tune` repeats it.
 
 - It trailed Torvik by 0.03 over 45,377 shared games and by 0.37 on this season's lined games.
 - **Picking big disagreements with the market is not an edge.** Gaps of 5+ points covered 53.3% over the long run and 44.1% this season.
@@ -200,10 +200,10 @@ Better in 11 of 15 full seasons, worse in 2012, 2020, 2021 and 2026 by at most 0
 ## Reproduce
 
 ```sh
-.venv/bin/python -m hoops.experiment --held-out   # every version on identical games, about 2 minutes
-.venv/bin/python -m hoops.assumptions             # entry 4, development
-.venv/bin/python -m hoops.tune                    # entry 1
-.venv/bin/python -m unittest hoops.test_style hoops.test_travel
+.venv/bin/python -m ratings.experiment --held-out   # every version on identical games, about 2 minutes
+.venv/bin/python -m ratings.assumptions             # entry 4, development
+.venv/bin/python -m ratings.tune                    # entry 1
+.venv/bin/python -m unittest ratings.test_style ratings.test_travel
 ```
 
-The exploratory scripts and written protocol for entries 5 to 8 are in `hoops-data/research/2026-12-23-style/` on the original machine. They are saved as run, against the version 4 archive, with paths from that session. They are not maintained.
+The exploratory scripts and written protocol for entries 5 to 8 are in `hoops-data/research/2026-12-23-style/` on the original machine. They are saved as run, against the version 4 archive, with paths from that session. They are not maintained, and they import this folder by its old name, `hoops`.

@@ -1,7 +1,7 @@
 """Replay each version of the model on identical games. Changes nothing on disk.
 
-python -m hoops.experiment            development seasons only
-python -m hoops.experiment --held-out also score 2023 onward, which has judged four upgrades
+python -m ratings.experiment            development seasons only
+python -m ratings.experiment --held-out also score 2023 onward, which has judged four upgrades
 """
 
 import argparse

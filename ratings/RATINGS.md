@@ -9,14 +9,14 @@ This independent model estimates how men's college teams would perform against a
 With HoopsDB already built, run these commands from the repository root.
 
 ```sh
-.venv/bin/python -m pip install -r hoops/requirements.txt
-.venv/bin/python -m hoops ratings
-.venv/bin/python -m hoops serve
+.venv/bin/python -m pip install -r ratings/requirements.txt
+.venv/bin/python -m ratings ratings
+.venv/bin/python -m ratings serve
 ```
 
 The ratings command reads the existing database offline. A full build covers 2008–2027 and takes about 16 MB in `hoops-data/ratings.zip`. Each season stores starting priors, dated roster updates, games, pregame forecasts, box statistics and scheduled matchups. It also keeps the box counts and learned weights behind the style correction. The dashboard computes historical ratings at the selected cutoff. The original DuckDB tables remain intact.
 
-To get newer results, stop the server, run `.venv/bin/python -m hoops refresh --seasons 2027` and restart it. Updates are manual. A fresh install can use [the HoopsDB setup instructions](README.md#start-here). Include consecutive prior seasons to reproduce the same priors and comparisons.
+To get newer results, stop the server, run `.venv/bin/python -m ratings refresh --seasons 2027` and restart it. Updates are manual. A fresh install can use [the HoopsDB setup instructions](README.md#start-here). Include consecutive prior seasons to reproduce the same priors and comparisons.
 
 ## Explore
 
@@ -48,8 +48,8 @@ A game requires two distinct positive school IDs with recorded conference IDs. C
 Settings were chosen on 2012–2022 forecasts. Seasons 2023–2027 have now checked four upgrades, so they are no longer an untouched test. "Previous" is the model before travel was added. The last upgrade also used 2026–27 games to choose its settings, so its result there is not a test. [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md) lists everything tried, including what failed. [ASSUMPTIONS.md](ASSUMPTIONS.md) covers the older settings. Reproduce every version on identical games with these commands. Neither changes the live archive.
 
 ```sh
-.venv/bin/python -m hoops.experiment             # development seasons
-.venv/bin/python -m hoops.experiment --held-out  # adds 2023-2027
+.venv/bin/python -m ratings.experiment             # development seasons
+.venv/bin/python -m ratings.experiment --held-out  # adds 2023-2027
 ```
 
 | 2023 through December 21, 2026 | Games | Original | Previous | Current | Torvik | Market |
@@ -69,7 +69,7 @@ On the Torvik games the MAE advantage is 0.179, with an interval of 0.144 to 0.2
 
 The first two seasons are slightly less accurate than under the original model (2008 MAE 9.62 versus 9.37, 2009 MAE 8.83 versus 8.74). They lack enough history to train the starting level. An installation with only one or two seasons has the same limitation.
 
-The original score-only model remains available as `ORIGINAL` in [ratings.py](ratings.py), the first player-informed model as `PREVIOUS`, the one before the style correction as `TESTED`, and the one before travel as `STYLED`. Each reproduces its archived forecasts exactly. On the machine used for this work, the previous build is also saved as `hoops-data/ratings-original.zip`. Run `.venv/bin/python -m hoops.tune` to repeat its nine-candidate search on 54,574 games in 2009–2018.
+The original score-only model remains available as `ORIGINAL` in [ratings.py](ratings.py), the first player-informed model as `PREVIOUS`, the one before the style correction as `TESTED`, and the one before travel as `STYLED`. Each reproduces its archived forecasts exactly. On the machine used for this work, the previous build is also saved as `hoops-data/ratings-original.zip`. Run `.venv/bin/python -m ratings.tune` to repeat its nine-candidate search on 54,574 games in 2009–2018.
 
 Forecasts for a game date use only earlier dates, including for doubleheaders. The benchmark Elo starts at 1,500 with K = 28, a 70-point home adjustment and 60% offseason retention. The home baseline uses 63% home win probability or 50% at neutral sites. A probability of exactly 50% receives half credit for winner accuracy. Brier is mean squared probability error, log loss uses natural logarithms and margin MAE is mean absolute error in points. Smaller errors are better.
 
@@ -81,7 +81,7 @@ The historical archive can contain later corrections. The model infers rosters a
 
 ## Verification and API
 
-Run `.venv/bin/python -m unittest hoops.test_ratings hoops.test_hoops hoops.test_assumptions hoops.test_style hoops.test_travel`. The tests check that later results and box scores cannot change earlier forecasts, that live fits rebuild archived forecasts, same-day ordering, schedule adjustment, overtime, venue symmetry, bracket totals, benchmark matching and archive coverage.
+Run `.venv/bin/python -m unittest ratings.test_ratings ratings.test_hoops ratings.test_assumptions ratings.test_style ratings.test_travel`. The tests check that later results and box scores cannot change earlier forecasts, that live fits rebuild archived forecasts, same-day ordering, schedule adjustment, overtime, venue symmetry, bracket totals, benchmark matching and archive coverage.
 
 All endpoints are read-only under `/api/ratings/`. Use `summary`, `table`, `team?id=150`, `matchup?home=150&away=153&neutral=1` or `bracket?seeds=150,153,12,248`. Except for summary, optional `season` and `through` select an ending year and inclusive ISO date. Defaults use the last available result. Source data and credits are in [HoopsDB](README.md#sources).
 
@@ -89,11 +89,11 @@ All endpoints are read-only under `/api/ratings/`. Use `summary`, `table`, `team
 
 In [Backtest](http://127.0.0.1:8787/ratings?tab=backtest), each model's implied **home spread** is projected visitor points minus projected home points. Internally all input lines are converted to the opposite sign, the home margin. For a model expecting a seven-point home win and a market offering home −4.5, the model prefers the home side by 2.5 points. A five-point win covers. Predictions are kept at full precision. The model's own line is evaluated by mean absolute error against the actual margin. Its implied side is graded against the market spread, with pushes and passes excluded from the win rate.
 
-Run `.venv/bin/python -m hoops.spreads 2027` to refresh the archived Torvik projections for a season. For a fresh installation use `.venv/bin/python -m hoops.spreads 2019 2020 2021 2022 2023 2024 2025 2026 2027`. Then run `.venv/bin/python -m hoops ratings` and restart the server. These comparisons are optional. The normal ratings build stays offline.
+Run `.venv/bin/python -m ratings.spreads 2027` to refresh the archived Torvik projections for a season. For a fresh installation use `.venv/bin/python -m ratings.spreads 2019 2020 2021 2022 2023 2024 2025 2026 2027`. Then run `.venv/bin/python -m ratings ratings` and restart the server. These comparisons are optional. The normal ratings build stays offline.
 
 - The [Torvik bulk schedule](https://adamcwisports.blogspot.com/p/data.html) contains a nested historical results row at index 54. Use its projected scores at indices 3 and 4. Indices 5 and 6 are final scores used only to validate date and team matches. Exclude duplicate matchups, unmatched teams and mismatched scores. This archive does not establish exact projection timestamps. The original dated snapshot remains a separate comparison.
 - The local KenPom sample comes from saved FanMatch tables for November 4, 5 and 7, 2025 in the user's cbb-odds analysis notebook and two earlier versions. It contains ten displayed rows per date. The rounded predicted scores yield integer margins. Sixteen have notebook sportsbook quotes, using FanDuel first and DraftKings when missing. Neutral-site designations are aligned to ESPN. Neither this sample nor the quotes represent the entire slate. The larger comparison uses only the SportsDataverse lines, which are unavailable for the 2024 and 2025 seasons.
 - To add authorized [FanMatch exports](https://kenpom.com/api-documentation.php), put normalized rows in `hoops-data/benchmarks/kenpom.csv` with columns `game_id,day,home,away,home_margin,book,home_spread`. Use the ESPN game ID, ISO game date, exact archive school names and projected home score minus away score. The optional market home spread uses the usual negative sign for home favorites. Blank quotes fall back to the archive. Rebuild ratings. The three-model panel only includes games with Torvik coverage as well.
 - The spreads report is descriptive. The main sample can include revised historical inputs, incomplete line coverage and unverified quote times. Differences by spread size are exploratory. No wager price or realized return is inferred.
 
-Test the comparisons with `.venv/bin/python -m unittest hoops.test_spreads`.
+Test the comparisons with `.venv/bin/python -m unittest ratings.test_spreads`.

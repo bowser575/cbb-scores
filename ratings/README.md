@@ -4,15 +4,15 @@ Ask questions about men's college basketball and inspect the games behind the an
 
 ## Start here
 
-From the repository root on this Mac, run `.venv/bin/python -m hoops serve` and open [the playground](http://127.0.0.1:8787). The existing local archive is ready. Use Control-C to stop the server. Pass `--port 8788` to change ports.
+From the repository root on this Mac, run `.venv/bin/python -m ratings serve` and open [the playground](http://127.0.0.1:8787). The existing local archive is ready. Use Control-C to stop the server. Pass `--port 8788` to change ports.
 
 On a fresh checkout, use Python 3.12 or newer with curl on PATH. The full first download is about 1.2 GB. Leave a few GB free for the database, build space and new snapshots.
 
 ```sh
 python3.14 -m venv .venv
-.venv/bin/python -m pip install -r hoops/requirements.txt
-.venv/bin/python -m hoops refresh
-.venv/bin/python -m hoops serve
+.venv/bin/python -m pip install -r ratings/requirements.txt
+.venv/bin/python -m ratings refresh
+.venv/bin/python -m ratings serve
 ```
 
 For a smaller first download, use `refresh --seasons 2026 --no-nfl`. Basketball years denote the season ending in that year. NFL years denote the year the season starts.
@@ -31,10 +31,10 @@ The parser uses local question templates. It recognizes a single season, an opti
 ## Refresh, verify and back up
 
 ```sh
-.venv/bin/python -m hoops refresh --seasons 2027
-.venv/bin/python -m hoops coverage
-.venv/bin/python -m hoops ask "Which teams had the best defense in 2026?"
-.venv/bin/python -m unittest hoops.test_hoops
+.venv/bin/python -m ratings refresh --seasons 2027
+.venv/bin/python -m ratings coverage
+.venv/bin/python -m ratings ask "Which teams had the best defense in 2026?"
+.venv/bin/python -m unittest ratings.test_hoops
 ```
 
 - Updates are manual. Restart the server after a refresh so it reads the new database. An unfiltered refresh picks up newly published seasons and revisions to older files.
@@ -94,4 +94,4 @@ Data: [SportsDataverse](https://github.com/sportsdataverse/sportsdataverse-data/
 
 [Open the ratings dashboard](http://127.0.0.1:8787/ratings) or see [model design and evaluation](RATINGS.md). These are separate from the original Elo tables used by the question templates. The dashboard replays the adjusted efficiency model and its own D-I-only Elo benchmark.
 
-For an existing installation, update the environment with `.venv/bin/python -m pip install -r hoops/requirements.txt`, run `.venv/bin/python -m hoops ratings` and restart the local server. Future `build` and `refresh` commands also regenerate the ratings archive when eligible games are present.
+For an existing installation, update the environment with `.venv/bin/python -m pip install -r ratings/requirements.txt`, run `.venv/bin/python -m ratings ratings` and restart the local server. Future `build` and `refresh` commands also regenerate the ratings archive when eligible games are present.

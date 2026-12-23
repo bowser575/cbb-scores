@@ -1,4 +1,4 @@
-"""Run with python -m unittest hoops.test_ratings. Synthetic cases require no network."""
+"""Run with python -m unittest ratings.test_ratings. Synthetic cases require no network."""
 
 import json
 from datetime import date

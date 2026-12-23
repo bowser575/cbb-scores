@@ -145,11 +145,11 @@ Settings marked "learned" come from earlier seasons only. "Chosen" means set by 
 ## Reproduce
 
 ```sh
-.venv/bin/python -m hoops.assumptions            # development, about 5 minutes
-.venv/bin/python -m hoops.assumptions --roster   # also the roster constants, about 10
-.venv/bin/python -m hoops.assumptions --later    # locked candidates, about 3
-.venv/bin/python -m hoops.experiment --held-out  # original, previous and live models
-.venv/bin/python -m unittest hoops.test_assumptions
+.venv/bin/python -m ratings.assumptions            # development, about 5 minutes
+.venv/bin/python -m ratings.assumptions --roster   # also the roster constants, about 10
+.venv/bin/python -m ratings.assumptions --later    # locked candidates, about 3
+.venv/bin/python -m ratings.experiment --held-out  # original, previous and live models
+.venv/bin/python -m unittest ratings.test_assumptions
 ```
 
 These read the existing database, use up to five processes and a few GB of memory, and delete their temporary files. Nothing is downloaded. Saved output is in `hoops-data/assumptions-development.log`, `assumptions-later.log` and `experiment.log`.

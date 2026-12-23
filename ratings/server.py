@@ -102,7 +102,7 @@ class Handler(BaseHTTPRequestHandler):
             if url.path.startswith("/api/ratings/"):
                 if self.server.ratings is None:
                     raise ValueError(
-                        "Run python -m hoops ratings, then restart the local server."
+                        "Run python -m ratings ratings, then restart the local server."
                     )
                 return self.send_json(
                     self.server.ratings.query(url.path.split("/")[-1], query)

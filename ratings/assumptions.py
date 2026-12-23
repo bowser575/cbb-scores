@@ -2,8 +2,8 @@
 
 The baseline is PREVIOUS in ratings.py, the live model when this was run.
 
-python -m hoops.assumptions           development seasons only
-python -m hoops.assumptions --later   also score the locked candidates on 2023-2027
+python -m ratings.assumptions           development seasons only
+python -m ratings.assumptions --later   also score the locked candidates on 2023-2027
 
 Protocol, written before any alternative was scored:
 - Primary metric: mean absolute error of the pregame home margin, on every game.
