@@ -1,0 +1,32 @@
+name: Diagnose tests (temporary)
+on:
+  push:
+    branches: [review-fixes]
+    paths: ['.github/workflows/diagnose.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        copy: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q -r ratings/requirements.txt
+      - run: |
+          cpu=$(lscpu | grep 'Model name' | head -1 | cut -d: -f2 | xargs)
+          bad=0
+          for i in 1 2 3; do
+            python -m unittest discover -s ratings -t . > t.log 2>&1 && continue
+            bad=$((bad+1)); cp t.log failed.log
+          done
+          echo "::notice::$cpu failed $bad of 3"
+          [ $bad = 0 ] && exit 0
+          echo "::error::$(tail -c 3500 failed.log | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')"
+          exit 1
