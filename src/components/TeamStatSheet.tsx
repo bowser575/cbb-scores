@@ -1,0 +1,102 @@
+import type { ReactNode } from 'react'
+import { longDate, Season } from '../lib/format'
+import { useResource } from '../lib/hooks'
+import { averages, FEED, signed, type ModelFeed } from '../lib/model'
+import { parseTeamStats, rankIn, rankTier, TEAM_STAT_GROUPS, teamStat, type Ranked } from '../lib/teamStats'
+import { ListNumber, WifiSlash } from './icons'
+import { Empty, Spinner } from './ui'
+
+async function teamStatsFeed() {
+  const response = await fetch(FEED.replace(/ratings([^/]*)$/, 'stats$1'), { cache: 'no-cache' })
+  if (!response.ok) throw new Error('Team stats unavailable')
+  return parseTeamStats(await response.json())
+}
+
+function Cell({ stat, rated, span, format = (v) => v.toFixed(1) }: { stat: Ranked | null; rated?: boolean; span?: number; format?: (v: number) => string }) {
+  if (!stat) return <td colSpan={span}>–</td>
+  return (
+    <td colSpan={span} className={rated ? `rated ${rankTier(stat)}` : undefined}>
+      <b>{format(stat.value)}</b>
+      <small>
+        <span className="sr-only">ranked </span>
+        {stat.rank}
+      </small>
+    </td>
+  )
+}
+
+const Group = ({ name, unit }: { name: string; unit?: string }) => (
+  <tr className="tstats-group">
+    <th colSpan={4} scope="colgroup">
+      {name}
+      {unit && <small> · {unit}</small>}
+    </th>
+  </tr>
+)
+
+const Line = ({ label, average, children }: { label: string; average: string; children: ReactNode }) => (
+  <tr>
+    <th scope="row">{label}</th>
+    {children}
+    <td className="tstats-avg">{average}</td>
+  </tr>
+)
+
+/** What a team does and allows, ranked against the rest of D-I. */
+export function TeamStatSheet({ teamId, season, model }: { teamId: string; season: number; model?: ModelFeed }) {
+  const { data, error, reload } = useResource('team-stats', teamStatsFeed)
+  if (error) return <Empty icon={<WifiSlash />} title="Couldn't Load" message="Check your connection and try again." action={{ label: 'Retry', onClick: reload }} />
+  if (!data) return <Spinner block />
+  const line = data.teams.get(teamId)
+  if (data.season !== season || !line) {
+    return <Empty icon={<ListNumber />} title="No Stats" message={data.season === season ? 'No games against D-I teams yet.' : `Team stats are only available for ${Season.label(data.season)}.`} />
+  }
+
+  const team = model?.teams.find((t) => t.id === teamId)
+  const national = model && averages(model)
+  const all = model?.teams ?? []
+  return (
+    <section className="card">
+      <table className="tstats">
+        <thead>
+          <tr>
+            <td />
+            <th scope="col">Offense</th>
+            <th scope="col">Defense</th>
+            <th scope="col">D-I avg</th>
+          </tr>
+        </thead>
+        <tbody>
+          {team && national && (
+            <>
+              <Line label="Adj. efficiency" average={national.off.toFixed(1)}>
+                <Cell rated stat={rankIn(all.map((t) => t.off), team.off, 'high')} />
+                <Cell rated stat={rankIn(all.map((t) => t.def), team.def, 'low')} />
+              </Line>
+              <Line label="Tempo" average={national.tempo.toFixed(1)}>
+                <Cell span={2} stat={rankIn(all.map((t) => t.tempo), team.tempo, 'high')} />
+              </Line>
+            </>
+          )}
+          <Line label="Schedule" average="0.0">
+            <Cell span={2} format={signed} stat={rankIn([...data.teams.values()].map((t) => t.schedule), line.schedule, 'high')} />
+          </Line>
+          {TEAM_STAT_GROUPS.map(({ name, unit, stats }) => [
+            <Group key={name} name={name} unit={unit} />,
+            ...stats.map((s) => (
+              <Line key={s.key} label={s.label} average={data.average[data.keys.indexOf(s.key)]?.toFixed(1) ?? '–'}>
+                <Cell rated={!!s.good} stat={teamStat(data, teamId, s, 'offense')} />
+                <Cell rated={!!s.good} stat={teamStat(data, teamId, s, 'defense')} />
+              </Line>
+            )),
+          ])}
+        </tbody>
+      </table>
+      <p className="tstats-note">
+        Defense is what opponents do against them. The small number is the D-I rank: first is best in colored stats (orange is good, blue is poor) and highest in the
+        rest. FT rate is free throws tried per 100 shots, and schedule is the average opponent’s net rating. Fast breaks are shots within 6 seconds of a rebound or steal, and half court is every other shot. {line.games} game{line.games === 1 ? '' : 's'} against D-I
+        teams through {longDate(new Date(`${data.through}T12:00:00`))}.
+      </p>
+    </section>
+  )
+}

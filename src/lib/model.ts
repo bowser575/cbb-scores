@@ -2,7 +2,7 @@ import type { Game } from './espn'
 
 /* Our own ratings and picks. The "Update ratings" workflow publishes them to the ratings-data branch. */
 
-const FEED: string = import.meta.env.VITE_RATINGS_URL ?? 'https://raw.githubusercontent.com/bowser575/cbb-scores/ratings-data/ratings.json'
+export const FEED: string = import.meta.env.VITE_RATINGS_URL ?? 'https://raw.githubusercontent.com/bowser575/cbb-scores/ratings-data/ratings.json'
 
 export interface ModelTeam {
   id: string
@@ -148,6 +148,12 @@ export function projectRecord(games: Game[], teamId: string, feed: ModelFeed) {
   }
   const projWins = Math.round(wins + expected)
   return { wins, losses, left, unknown, projWins, projLosses: wins + losses + left - projWins }
+}
+
+/** Average offense, which equals average defense, and tempo across D-I. */
+export function averages({ teams }: ModelFeed) {
+  const mean = (key: 'off' | 'def' | 'tempo') => teams.reduce((sum, t) => sum + t[key], 0) / teams.length
+  return { off: mean('off'), def: mean('def'), tempo: mean('tempo') }
 }
 
 export const signed = (v: number) => (v < 0 ? `−${Math.abs(v).toFixed(1)}` : `+${v.toFixed(1)}`)

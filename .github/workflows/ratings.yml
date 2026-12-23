@@ -45,7 +45,7 @@ jobs:
           cache-dependency-path: ratings/requirements.txt
       - run: pip install -r ratings/requirements.txt
         if: steps.check.outputs.due == 'true'
-      - run: python -m unittest ratings.test_daily ratings.test_ratings ratings.test_style ratings.test_travel
+      - run: python -m unittest ratings.test_daily ratings.test_ratings ratings.test_style ratings.test_travel ratings.test_team_stats
         if: steps.check.outputs.due == 'true'
       - name: Update ratings and save picks
         if: steps.check.outputs.due == 'true'

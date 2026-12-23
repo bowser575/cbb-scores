@@ -24,6 +24,7 @@ from .ratings_api import team_rows
 from .replay import VERSION, load_games, locate, replay, walk
 from .roster import Rosters, load_players
 from .spreads import TORVIK_SCRIPT
+from .team_stats import team_stats
 
 STATE = HERE / "state"
 AHEAD = 3  # Days of games to publish.
@@ -225,6 +226,23 @@ def results_in(db, day):
     return done >= FINISHED * total
 
 
+def save_stats(db, out, year, rows, summary):
+    """Team stats go in their own file, which only team pages load."""
+    stats = team_stats(db, year)
+    offense, defense = stats["offense"], stats["defense"]
+    file = {
+        **{k: summary[k] for k in ("season", "updatedAt", "through")},
+        "keys": stats["keys"],
+        "average": stats["average"],
+        # [team, D-I games, average opponent's net rating, offense, defense]
+        "teams": [
+            [t["id"], t["games"], round(t["sos"], 2), offense[t["id"]], defense[t["id"]]]
+            for t in rows if t["id"] in offense and t["sos"] is not None
+        ],
+    }
+    (out / "stats.json").write_text(json.dumps(file, separators=(",", ":")) + "\n")
+
+
 def publish(db, out, now, feed):
     today = now.astimezone(EASTERN).date()
     year, yesterday = season_of(today), (today - timedelta(days=1)).isoformat()
@@ -288,6 +306,7 @@ def publish(db, out, now, feed):
         ],
         "record": grade(logs, finals),
     }
+    save_stats(db, out, year, rows, summary)
     (out / "ratings.json").write_text(json.dumps(summary, separators=(",", ":")) + "\n")
     print(
         f"Results through {through}{'' if ready else ', some still missing'}. "

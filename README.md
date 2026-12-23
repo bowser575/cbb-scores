@@ -16,7 +16,7 @@ Scores come straight from ESPN's public site API in the browser; there's no back
 - **Compare players** — two players side by side in every stat, from the leaderboard or any player card. The address holds both, so it can be shared.
 - **Rankings** — opens on our own HoopsDB ratings, sortable and filtered by conference, with each conference's place by average rating. Also has the AP and Coaches polls with movement and others receiving votes, plus a T-Rank view with adjusted offense, defense and tempo, sortable by each, and "Overrated / Underrated by AP" sorts that rank the biggest gaps between the AP poll and T-Rank.
 - **Standings** — every conference's standings for any season: conference record, games behind, overall, home/away and streak. Opens on your first starred team's conference.
-- **Teams** — searchable list of every D-I team; schedule and roster for any season back to 2002–03. Upcoming games show our model's projected score and win chance, and the team header shows our ratings with national ranks and a projected final record (wins so far plus the sum of our win chances in games left). Star a team to pin its games to the top of Scores (saved in the browser).
+- **Teams** — searchable list of every D-I team; schedule and roster for any season back to 2002–03. Upcoming games show our model's projected score and win chance, and the team header shows our ratings with national ranks and a projected final record (wins so far plus the sum of our win chances in games left). A Stats tab compares what the team does and allows with the D-I average, with national ranks: four factors, shooting, shot selection, scoring mix and play types. Star a team to pin its games to the top of Scores (saved in the browser).
 
 Phones get a bottom tab bar; wide screens get branded top navigation and a two-column scoreboard. Light and dark mode follow the system.
 
@@ -77,7 +77,7 @@ src/
 
 ## HoopsDB ratings and picks
 
-Rankings → HoopsDB shows our own [ratings model](ratings/RATINGS.md) and its picks for the next few days beside Torvik's. The **Update ratings** workflow keeps them current. It publishes `ratings.json` and one file of picks per day to the `ratings-data` branch, which the site reads directly, so updates need no deploy. `ratings.json` also holds a projection for every game left this season and the last saved pick for games already played. Raise `FORMAT` in [ratings/due.py](ratings/due.py) when its shape changes, so a push to main updates it right away.
+Rankings → HoopsDB shows our own [ratings model](ratings/RATINGS.md) and its picks for the next few days beside Torvik's. The **Update ratings** workflow keeps them current. It publishes `ratings.json`, `stats.json` (team stats, from [ratings/team_stats.py](ratings/team_stats.py)) and one file of picks per day to the `ratings-data` branch, which the site reads directly, so updates need no deploy. `ratings.json` also holds a projection for every game left this season and the last saved pick for games already played. Raise `FORMAT` in [ratings/due.py](ratings/due.py) when either file's shape changes, so a push to main updates it right away.
 
 It updates about twice a day from November to April: once last night's box scores are published, usually just after 8am Eastern, and again after 3pm. GitHub starts scheduled jobs hours late, so it is scheduled every 20 minutes and [ratings/due.py](ratings/due.py) stops the runs that aren't needed. Each update fetches Torvik's bulk file once.
 

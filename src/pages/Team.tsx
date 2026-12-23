@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Calendar, ChevronRight, ChevronUpDown, People, Star, WifiSlash } from '../components/icons'
 import { BackButton, Page } from '../components/Page'
+import { TeamStatSheet } from '../components/TeamStatSheet'
 import { Empty, GlassButton, Menu, Rank, Row, Section, Segmented, Spinner, TeamLogo } from '../components/ui'
 import { splitName, teamsById } from '../lib/directory'
 import { hasPlayerPage, refreshDelay, roster, schedule, statusText, type Game, type Roster, type TeamSchedule } from '../lib/espn'
@@ -10,7 +11,7 @@ import { useFavorites, useResource } from '../lib/hooks'
 import { modelFeed, projectionFor, projectRecord, signed, teamRating, type ModelFeed } from '../lib/model'
 import { formatChance } from '../lib/torvik'
 
-type Tab = 'schedule' | 'roster'
+type Tab = 'schedule' | 'stats' | 'roster'
 
 export function TeamPage() {
   const { id = '', tab: navTab = 'teams' } = useParams()
@@ -69,6 +70,7 @@ export function TeamPage() {
           label="View"
           options={[
             { value: 'schedule', label: 'Schedule' },
+            { value: 'stats', label: 'Stats' },
             { value: 'roster', label: 'Roster' },
           ]}
           value={tab}
@@ -78,6 +80,8 @@ export function TeamPage() {
 
       {tab === 'schedule' ? (
         <ScheduleList result={sched} teamId={id} season={season} navTab={navTab} back={title} feed={model} />
+      ) : tab === 'stats' ? (
+        <TeamStatSheet teamId={id} season={season} model={model} />
       ) : (
         <RosterList key={`${id}|${season}`} result={ros} season={season} navTab={navTab} back={title} />
       )}

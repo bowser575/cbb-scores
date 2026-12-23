@@ -11,8 +11,8 @@ from zoneinfo import ZoneInfo
 EASTERN = ZoneInfo("America/New_York")
 AFTERNOON = 15  # Eastern hour of the second update.
 GAP = timedelta(hours=3)
-# Raise this when ratings.json changes shape, so that the site gets the new one right away.
-FORMAT = 3
+# Raise this when a published file is added or changes shape, so that the site gets it right away.
+FORMAT = 4
 
 
 def due(out, now):
