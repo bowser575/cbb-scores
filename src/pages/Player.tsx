@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ChevronUpDown, People, WifiSlash } from '../components/icons'
+import { ChevronUpDown, WifiSlash } from '../components/icons'
 import { BackButton, Page } from '../components/Page'
-import { Empty, Menu, Spinner, TeamLogo } from '../components/ui'
+import { PlayerCard } from '../components/PlayerCard'
+import { Empty, Headshot, Menu, Spinner, TeamLogo } from '../components/ui'
 import { careerStats, gameLog, player, type CareerStats, type GameLog } from '../lib/espn'
 import { monthDay, Season } from '../lib/format'
 import { useResource } from '../lib/hooks'
+import { playerFeed } from '../lib/players'
 
 /** The headline averages, by ESPN's column label. */
 const HEADLINE = [
@@ -32,9 +34,13 @@ export function PlayerPage() {
   const [seasons, setSeasons] = useState<number[]>([])
   if (log.data?.seasons.length && log.data.seasons.join() !== seasons.join()) setSeasons(log.data.seasons)
 
+  const { data: feed } = useResource('players', playerFeed)
+
   const p = bio.data
   const shown = season ?? log.data?.season ?? null
   const back = p?.name ?? 'Player'
+  // Torvik's file covers one season; a player with no games there has no card.
+  const advanced = feed && shown === feed.season ? feed.byId.get(id) : undefined
 
   return (
     <Page
@@ -68,9 +74,10 @@ export function PlayerPage() {
             </div>
           </section>
           {career.data && shown != null && <Headline career={career.data} season={shown} />}
+          {feed && advanced && <PlayerCard stats={advanced} feed={feed} />}
           <Log log={log} navTab={navTab} back={back} />
           {career.data && career.data.seasons.length > 0 && <Career career={career.data} />}
-          <p className="torvik-credit">Stats from ESPN.</p>
+          <p className="torvik-credit">Game log and averages from ESPN.</p>
         </>
       ) : bio.error ? (
         <Empty icon={<WifiSlash />} title="Couldn't Load Player" message="Check your connection and try again." action={{ label: 'Retry', onClick: bio.reload }} />
@@ -79,12 +86,6 @@ export function PlayerPage() {
       )}
     </Page>
   )
-}
-
-function Headshot({ src }: { src: string | null }) {
-  const [failed, setFailed] = useState(false)
-  if (!src || failed) return <span className="headshot headshot-empty"><People /></span>
-  return <img className="headshot" src={src} alt="" onError={() => setFailed(true)} />
 }
 
 function Headline({ career, season }: { career: CareerStats; season: number }) {

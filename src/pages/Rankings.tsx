@@ -1,11 +1,13 @@
+import type { ReactNode } from 'react'
 import { ChevronUpDown, WifiSlash } from '../components/icons'
 import { Page } from '../components/Page'
-import { Empty, Menu, Row, Section, Spinner, TeamLogo } from '../components/ui'
+import { Empty, Menu, Row, Section, Segmented, Spinner, TeamLogo } from '../components/ui'
 import { teamsById } from '../lib/directory'
 import { polls, type Poll, type RankedTeam } from '../lib/espn'
 import { longDate } from '../lib/format'
 import { useResource, useStored } from '../lib/hooks'
 import { torvikPredictions, type Rating, type TorvikFeed } from '../lib/torvik'
+import { Leaders } from './Leaders'
 
 const POLLS = [
   { value: 'ap', label: 'AP Top 25' },
@@ -14,6 +16,24 @@ const POLLS = [
 ]
 
 export function RankingsPage() {
+  const [view, setView] = useStored<'teams' | 'players'>('rankings-view', 'teams')
+  const switcher = (
+    <div className="controls">
+      <Segmented
+        label="Rankings"
+        options={[
+          { value: 'teams', label: 'Teams' },
+          { value: 'players', label: 'Players' },
+        ]}
+        value={view}
+        onChange={setView}
+      />
+    </div>
+  )
+  return view === 'players' ? <Leaders switcher={switcher} /> : <TeamRankings switcher={switcher} />
+}
+
+function TeamRankings({ switcher }: { switcher: ReactNode }) {
   const [pollType, setPollType] = useStored('poll', 'ap')
   const { data, error, reload } = useResource('polls', polls)
   const trank = pollType === 'trank'
@@ -34,6 +54,7 @@ export function RankingsPage() {
         </Menu>
       }
     >
+      {switcher}
       {trank ? (
         torvik.data?.ratings && Object.keys(torvik.data.ratings).length ? (
           <TRank feed={torvik.data} ap={data?.find((p) => p.type === 'ap')} />

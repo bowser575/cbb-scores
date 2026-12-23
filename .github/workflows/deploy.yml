@@ -38,7 +38,7 @@ jobs:
           path: ${{ runner.temp }}/torvik
           key: torvik-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: torvik-
-      - run: python scripts/test-torvik.py && node scripts/test-torvik.mjs
+      - run: python scripts/test-torvik.py && python scripts/test-players.py && node scripts/test-torvik.mjs && node scripts/test-players.mjs
       # A failed fetch must not block deploys; the script leaves the newest earlier feed in place.
       - id: torvik
         run: python scripts/refresh-torvik.py
@@ -47,6 +47,14 @@ jobs:
         continue-on-error: true
       - if: steps.torvik.outcome == 'failure'
         run: echo "::warning::Torvik refresh failed; deploying the most recent earlier predictions"
+      # Asks Torvik at most once a day, however often this runs. Without it the site just hides player stats.
+      - id: players
+        run: python scripts/refresh-players.py
+        env:
+          PLAYERS_HISTORY: ${{ runner.temp }}/torvik/players.json
+        continue-on-error: true
+      - if: steps.players.outcome == 'failure'
+        run: echo "::warning::Player stats refresh failed; deploying the most recent earlier ones"
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

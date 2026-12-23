@@ -11,7 +11,9 @@ Scores come straight from ESPN's public site API in the browser; there's no back
 - **Game** — line score, venue/TV, box score per team, team stat comparison, play-by-play (all or scoring only), and a shot chart for each team or player (where ESPN has shot locations). Projected scores from the betting line before tip-off; upsets are flagged.
 - **Odds** — ESPN's sportsbook line on every game that has one: the spread on each score row (with who covered once it's final; the scoreboard drops its odds at tip-off, so those lines come from ESPN's score-ticker feed), and on the game page the spread, total and moneyline with their prices, where the line opened, and the winning side of each bet once the game ends.
 - **Game flow and win probability** — a score-margin chart from the play-by-play (hover for the score at any moment), with a Win % view. Before and during games, a win probability bar starts from Torvik's pregame chance (or the betting line when Torvik has none) and updates with the score and time left. Games with neither use ESPN's own live estimate.
-- **Players** — tap a name in a box score or roster for a player's bio, season averages, game log for any season, and career averages.
+- **Players** — tap a name in a box score or roster for a player's bio, season averages, game log for any season, and career averages. This season's card adds Bart Torvik's advanced stats with each one's percentile among D-I regulars.
+- **Player leaderboard** — Rankings → Players sorts everyone by any of those stats, filtered by position, conference and minutes, with search.
+- **Compare players** — two players side by side in every stat, from the leaderboard or any player card. The address holds both, so it can be shared.
 - **Rankings** — AP and Coaches polls with movement and others receiving votes, plus a T-Rank view with adjusted offense, defense and tempo, sortable by each, and "Overrated / Underrated by AP" sorts that rank the biggest gaps between the AP poll and T-Rank.
 - **Standings** — every conference's standings for any season: conference record, games behind, overall, home/away and streak. Opens on your first starred team's conference.
 - **Teams** — searchable list of every D-I team; schedule and roster for any season back to 2002–03. Upcoming games show Torvik's projected score and win chance, and the team header shows T-Rank ratings and a projected final record (wins so far plus the sum of Torvik's win chances in games left). Star a team to pin its games to the top of Scores (saved in the browser).
@@ -48,6 +50,12 @@ Data comes from `https://barttorvik.com/{season}_super_sked.json` (game predicti
 Torvik's firewall blocks data-center IPs, including GitHub's runners, but allows requests whose User-Agent contains `cbbscores.app` (arranged with Bart Torvik), so keep that string in `USER_AGENT`. As a fallback, `scripts/update-torvik.sh` refreshes the cache from a home machine and pushes it (which redeploys); it refuses to run with local changes and pushes nothing if the fetch fails.
 
 Live win probability treats the final margin as normal with an 11-point standard deviation: Torvik's pregame chance becomes an expected margin, a shrinking share of it is added to the current lead, and the uncertainty shrinks with the time left. How fast each fades was fitted on 4,759 games from 2025–26 with closing lines. On 218 December 2026 games it was about as accurate as ESPN's estimate (Brier score 0.0956 vs. 0.0950). Verify ingestion, matchup matching and the win probability model with `python scripts/test-torvik.py` and `node scripts/test-torvik.mjs`.
+
+## Player stats
+
+`python scripts/refresh-players.py` writes `public/data/players.json` (not committed) from Bart Torvik's [player file](https://barttorvik.com/getadvstats.php?year=2027&csv=1), using the column names in the header file linked from his data page. It asks Torvik at most every 18 hours even when a refresh fails, publishes only the columns the site needs, and keeps the last good copy when a refresh fails or looks incomplete. With no file at all, player cards and the leaderboard are hidden or say they're unavailable and everything else works.
+
+His file has no ESPN ids, so players are matched by team and name (or last name and jersey number) against [SportsDataverse](https://github.com/sportsdataverse/sportsdataverse-data) box scores. Unmatched players stay on the leaderboard without a link. Percentiles are computed in the browser among players with at least 25% of their team's minutes; shooting numbers also need 1.5 attempts per game. Test with `python scripts/test-players.py` and `node scripts/test-players.mjs`.
 
 ## Deploy
 

@@ -3,3 +3,6 @@ dist
 *.local
 *.tsbuildinfo
 __pycache__/
+
+# Torvik player stats, refreshed at deploy
+/public/data/players.json

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Link, type To } from 'react-router-dom'
 import { logoURL } from '../lib/espn'
 import { useDarkMode } from '../lib/hooks'
-import { Check, ChevronRight } from './icons'
+import { Check, ChevronRight, People } from './icons'
 
 /* ---------- team logo ---------- */
 
@@ -24,6 +24,14 @@ export function TeamLogo({ id, size = 28 }: { id: string; size?: number }) {
       onError={() => setFailed(useDark ? 'dark' : 'all')}
     />
   )
+}
+
+/* ---------- player photo ---------- */
+
+export function Headshot({ src }: { src: string | null }) {
+  const [failed, setFailed] = useState(false)
+  if (!src || failed) return <span className="headshot headshot-empty"><People /></span>
+  return <img className="headshot" src={src} alt="" onError={() => setFailed(true)} />
 }
 
 /* ---------- segmented control ---------- */

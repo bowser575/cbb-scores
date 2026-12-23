@@ -1823,3 +1823,93 @@ button.glass:active, a.glass:active { background: var(--highlight); }
   .player-header { gap: 14px; }
   .player-table tr > th:first-child { min-width: 164px; max-width: 172px; }
 }
+
+/* ---------- player card and leaderboard ---------- */
+
+/* Percentiles run blue (poor) through gray (average) to orange (elite). The number is always shown too. */
+:root { --pct-poor: #4f93ea; --pct-below: #7d9cc2; --pct-average: #8b9198; --pct-above: #d09468; --pct-elite: #ff8a4c; }
+@media (prefers-color-scheme: light) {
+  :root { --pct-poor: #1f66c1; --pct-below: #6486b0; --pct-average: #7f858a; --pct-above: #bd7448; --pct-elite: #c2410c; }
+}
+.poor { --tier: var(--pct-poor); }
+.below { --tier: var(--pct-below); }
+.average, .neutral { --tier: var(--pct-average); }
+.above { --tier: var(--pct-above); }
+.elite { --tier: var(--pct-elite); }
+
+.pcard { padding: 16px; }
+.pcard-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.pcard-head h2 { font-size: 17px; font-weight: 650; }
+.pcard-role { padding: 4px 10px; border-radius: 7px; background: var(--accent-tint); color: var(--accent); font-size: 13px; font-weight: 650; }
+.pcard-groups { display: grid; gap: 18px 32px; }
+@media (min-width: 760px) { .pcard-groups { grid-template-columns: 1fr 1fr; } }
+.pcard-group h3 { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--label-2); }
+.pstat { display: grid; grid-template-columns: minmax(0, 1.25fr) 54px minmax(60px, 1fr) 24px; align-items: center; gap: 10px; min-height: 30px; font-size: 14px; }
+.pstat-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pstat-value { text-align: right; font-weight: 600; }
+.pstat-bar { height: 8px; border-radius: 0 4px 4px 0; background: var(--fill); overflow: hidden; }
+.pstat-bar i { display: block; width: var(--pct); height: 100%; border-radius: 0 4px 4px 0; background: var(--tier, transparent); }
+.pstat-pct { text-align: right; font-weight: 700; }
+.pcard-note { margin: 14px 0 0; font-size: 12px; line-height: 1.5; color: var(--label-2); }
+.pcard-note a { color: var(--accent); text-decoration: underline; }
+
+.leader-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.leader-about { margin: 10px 4px; }
+.leader-row .rank-number { width: 32px; }
+.leader-row .leader-main { width: 58px; }
+.leader-row:not(.trank-head) .leader-main { font-size: 15px; }
+.leader-row .pct { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--label-2); }
+.leader-row .pct::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--tier); }
+.leader-extra { display: none; }
+.leader-row.unlinked::after { content: ''; width: 8px; flex-shrink: 0; }
+@media (min-width: 600px) { .leader-extra { display: flex; width: 56px; } }
+
+/* ---------- player comparison ---------- */
+
+.cmp-head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; padding: 18px 12px 14px; margin-top: 6px; }
+.cmp-vs { align-self: center; font-size: 13px; font-weight: 600; color: var(--label-2); }
+.cmp-side { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-align: center; }
+.cmp-name { margin-top: 6px; font-size: 18px; font-weight: 700; line-height: 1.2; }
+a.cmp-name:hover { text-decoration: underline; }
+.cmp-team { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; }
+.cmp-sub { font-size: 13px; color: var(--label-2); }
+.cmp-sub + .cmp-change, .headshot + .cmp-change { margin-top: 10px; }
+.cmp-change { margin-top: auto; min-height: 36px; padding: 0 14px; border-radius: 8px; background: var(--fill); color: var(--accent); font-size: 14px; font-weight: 600; }
+.cmp-change.on { background: var(--accent-tint); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.cmp-search { margin-bottom: 16px; }
+.cmp-pick { display: block; width: 100%; text-align: left; }
+.cmp-pick:hover .title { text-decoration: underline; }
+.cmp-pick + .cmp-pick { border-top: 1px solid var(--sep); }
+.cmp-bpm { margin-left: auto; flex-shrink: 0; font-weight: 600; }
+.cmp-bpm small { font-size: 11px; color: var(--label-2); }
+.cmp-cancel { display: block; margin: 0 auto 12px; }
+.cmp-group + .cmp-group { margin-top: 18px; }
+.cmp-group h3 { margin: 0 0 6px; text-align: center; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--label-2); }
+.cmp-row { display: grid; grid-template-columns: minmax(0, 1fr) 112px minmax(0, 1fr); align-items: center; gap: 8px; min-height: 40px; }
+.cmp-label { text-align: center; font-size: 13px; color: var(--label-2); }
+.cmp-half { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cmp-half.right { flex-direction: row-reverse; }
+.cmp-value { display: flex; flex-direction: column; width: 52px; flex-shrink: 0; line-height: 1.2; font-size: 15px; }
+.cmp-value b { font-weight: 500; }
+.cmp-value small { font-size: 11px; color: var(--label-2); }
+.cmp-half.right .cmp-value { text-align: right; }
+.won .cmp-value b { font-weight: 750; }
+/* Both bars grow outward from the stat's name. */
+.cmp-bar { display: flex; justify-content: flex-end; flex: 1; height: 8px; border-radius: 4px 0 0 4px; background: var(--fill); overflow: hidden; }
+.cmp-bar i { width: var(--pct); border-radius: 4px 0 0 4px; background: var(--pct-average); }
+.cmp-half.right .cmp-bar { justify-content: flex-start; border-radius: 0 4px 4px 0; }
+.cmp-half.right .cmp-bar i { border-radius: 0 4px 4px 0; }
+.won .cmp-bar i { background: var(--pct-elite); }
+/* Phones have no room for bars beside the numbers, so they go underneath. */
+@media (max-width: 599px) {
+  .cmp-row { grid-template-columns: minmax(0, 1fr) 60px 60px minmax(0, 1fr); gap: 5px 0; min-height: 0; padding: 7px 0; }
+  .cmp-half { display: contents; }
+  .cmp-value { grid-area: 1 / 1; flex-direction: row; align-items: baseline; gap: 6px; width: auto; }
+  .cmp-half.right .cmp-value { grid-area: 1 / 4; flex-direction: row-reverse; }
+  .cmp-label { grid-area: 1 / 2 / auto / span 2; }
+  .cmp-bar { grid-area: 2 / 1 / auto / span 2; margin-right: 1px; }
+  .cmp-half.right .cmp-bar { grid-area: 2 / 3 / auto / span 2; margin: 0 0 0 1px; }
+}
+.pcard-tags { display: flex; align-items: center; gap: 8px; }
+.pcard-compare { padding: 4px 10px; border-radius: 7px; background: var(--fill); color: var(--accent); font-size: 13px; font-weight: 650; }
+.compare-link { display: inline-flex; align-items: center; }
