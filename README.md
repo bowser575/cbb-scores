@@ -74,3 +74,9 @@ src/
   pages/             Scores, Rankings, Standings, Teams, Team, Game
   styles.css         light/dark colors, responsive scoreboard and shared components
 ```
+
+## HoopsDB research playground
+
+[HoopsDB](hoops/README.md) is a separate local analytics app with an archived basketball dataset, reconstructed possessions, lineups, team and player ratings, and NFL results. Run `.venv/bin/python -m hoops serve` after setup. The public scoreboard has no dependency on this service. Downloaded data and the local database stay outside the Pages deployment.
+
+Working on the ratings model? Start with the [experiment log](hoops/docs/EXPERIMENTS.md). The [HoopsDB power ratings](hoops/RATINGS.md) add a date-selectable leaderboard, team profiles, matchup forecasts, tournament odds and a historical backtest. After starting the local server, open [Power ratings](http://127.0.0.1:8787/ratings).

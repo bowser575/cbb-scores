@@ -1,0 +1,1239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>HoopsDB · College basketball ratings</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #111418;
+        --card: #1a1e24;
+        --line: #30353c;
+        --muted: #a6afbb;
+        --orange: #ffac77;
+        --green: #85ddbd;
+        --red: #ff978a;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: var(--bg);
+        color: #f3f4ef;
+        margin: 0 auto;
+        width: min(1240px, 94%);
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      a,
+      summary {
+        color: var(--orange);
+        text-decoration: none;
+        cursor: pointer;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      header,
+      .row,
+      .toolbar,
+      nav,
+      footer {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header,
+      .row,
+      footer {
+        justify-content: space-between;
+      }
+      header {
+        padding: 22px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      header strong {
+        font-size: 21px;
+        letter-spacing: -0.8px;
+        display: flex;
+        align-items: center;
+      }
+      header svg {
+        width: 27px;
+        margin-right: 9px;
+      }
+      b,
+      .strong {
+        color: var(--orange);
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(30px, 4.8vw, 47px);
+        line-height: 1.15;
+        letter-spacing: -0.055em;
+      }
+      h2 {
+        font-size: 23px;
+        letter-spacing: -0.03em;
+      }
+      h3 {
+        font-size: 17px;
+      }
+      p,
+      footer,
+      .muted,
+      small {
+        color: var(--muted);
+      }
+      small {
+        font-size: 12px;
+      }
+      .hero {
+        padding: 30px 0 20px;
+      }
+      .hero p {
+        margin-top: 7px;
+        font-size: 14px;
+      }
+      nav {
+        gap: 26px;
+        border-bottom: 1px solid var(--line);
+        margin-bottom: 22px;
+        flex-wrap: nowrap;
+        overflow: auto;
+      }
+      nav button {
+        background: none;
+        border: none;
+        padding: 11px 0;
+        border-bottom: 3px solid transparent;
+        border-radius: 0;
+        font-weight: 600;
+        color: var(--muted);
+      }
+      nav button[aria-selected='true'] {
+        color: var(--orange);
+        border-bottom-color: var(--orange);
+      }
+      select,
+      input,
+      button {
+        border: 1px solid #3a424d;
+        border-radius: 9px;
+        font: inherit;
+        color: inherit;
+        background: var(--card);
+        padding: 9px 12px;
+        max-width: 100%;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      button {
+        white-space: nowrap;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--orange);
+        color: var(--orange);
+      }
+      label {
+        font-size: 12px;
+        color: var(--muted);
+        display: grid;
+        gap: 4px;
+        min-width: 0;
+      }
+      label select,
+      label input {
+        font-size: 15px;
+        color: #f3f4ef;
+      }
+      .toolbar {
+        margin-bottom: 14px;
+      }
+      .toolbar input {
+        width: min(250px, 100%);
+      }
+      .toolbar small {
+        margin-right: auto;
+      }
+      .scroll {
+        overflow: auto;
+        max-height: 68vh;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        margin: 14px 0;
+      }
+      table {
+        border-collapse: separate;
+        border-spacing: 0;
+        background: var(--card);
+        width: 100%;
+        white-space: nowrap;
+        font-size: 14px;
+      }
+      td,
+      th {
+        padding: 12px;
+        text-align: right;
+        border-bottom: 1px solid var(--line);
+      }
+      th {
+        background: #22272e;
+        color: var(--muted);
+        font-size: 12px;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+      }
+      th button,
+      .link {
+        font: inherit;
+        border: 0;
+        padding: 0;
+        background: none;
+      }
+      td .link {
+        font-weight: 620;
+      }
+      tr:last-child td {
+        border-bottom: 0;
+      }
+      tbody tr:hover td {
+        background: #242a32;
+      }
+      .left,
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      .gridTeam {
+        position: sticky;
+        left: 0;
+        background: var(--card);
+        z-index: 1;
+        box-shadow: 1px 0 var(--line);
+      }
+      th.gridTeam {
+        z-index: 3;
+        background: #22272e;
+      }
+      .pos {
+        color: var(--green);
+      }
+      .neg,
+      #error {
+        color: var(--red);
+      }
+      #error:not(:empty) {
+        padding: 14px 0;
+      }
+      .panel,
+      details {
+        border-radius: 14px;
+        border: 1px solid var(--line);
+        padding: 20px;
+        background: var(--card);
+        margin: 14px 0 22px;
+      }
+      .panel p,
+      details p,
+      details ul {
+        margin-top: 8px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+        gap: 12px;
+        margin: 16px 0;
+      }
+      .kpis div {
+        border-left: 2px solid var(--line);
+        padding-left: 14px;
+      }
+      .kpis strong {
+        display: block;
+        font-size: 24px;
+        letter-spacing: -0.03em;
+      }
+      .choose,
+      .duel {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+        gap: 14px;
+        align-items: end;
+      }
+      .duel {
+        align-items: center;
+        margin: 26px 0 14px;
+      }
+      .duel div:last-child {
+        text-align: right;
+      }
+      .duel strong {
+        display: block;
+        font-size: clamp(30px, 5vw, 60px);
+        line-height: 1.2;
+        letter-spacing: -0.05em;
+      }
+      .duel h2 {
+        font-size: clamp(17px, 2vw, 25px);
+      }
+      .bar {
+        height: 9px;
+        border-radius: 12px;
+        background: #87b9d4;
+        overflow: hidden;
+        margin: 10px 0;
+      }
+      .bar span {
+        display: block;
+        background: var(--orange);
+        height: 100%;
+      }
+      .heat {
+        background: linear-gradient(90deg, #ffac7738 var(--share), transparent var(--share));
+      }
+      .choices {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+        gap: 12px;
+        margin-top: 12px;
+      }
+      dialog {
+        width: min(820px, 95vw);
+        padding: 22px;
+        background: var(--bg);
+        border-radius: 16px;
+        border: 1px solid var(--line);
+        color: inherit;
+      }
+      dialog::backdrop {
+        background: #000a;
+      }
+      dialog .scroll {
+        max-height: 42vh;
+      }
+      dialog .row {
+        margin: 4px 0;
+      }
+      #method {
+        font-size: 14px;
+      }
+      footer {
+        padding: 18px 0 30px;
+        font-size: 12px;
+        border-top: 1px solid var(--line);
+      }
+      #chart {
+        width: 100%;
+        height: auto;
+        display: block;
+        max-width: 470px;
+      }
+      .split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 22px;
+        align-items: center;
+      }
+      @media (max-width: 740px) {
+        body {
+          width: 94%;
+          font-size: 14px;
+        }
+        nav {
+          gap: 18px;
+        }
+        .hero {
+          padding: 19px 0 11px;
+        }
+        .hero .toolbar {
+          margin: 0;
+        }
+        td,
+        th {
+          padding: 10px 8px;
+        }
+        table {
+          font-size: 13px;
+        }
+        .toolbar {
+          gap: 7px;
+        }
+        .toolbar input {
+          width: 44%;
+        }
+        select,
+        input,
+        button {
+          padding: 9px;
+        }
+        .panel,
+        details,
+        dialog {
+          padding: 13px;
+        }
+        .choose {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        }
+        .choose button {
+          grid-column: 1/-1;
+          grid-row: 2;
+        }
+        .duel {
+          gap: 7px;
+        }
+        .split {
+          grid-template-columns: 1fr;
+        }
+        .kpis {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .gridTeam {
+          max-width: 165px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <strong
+        ><svg viewBox="0 0 28 28" fill="#ffac77" aria-hidden="true">
+          <circle cx="14" cy="14" r="13" />
+          <path
+            d="M1 14h26M14 1v26M5 4q12 10 0 20M23 4Q11 14 23 24"
+            fill="none"
+            stroke="#111418"
+            stroke-width="1.6"
+          /></svg
+        >Hoops<b>DB</b></strong
+      ><a href="/">Ask the archive ↗</a>
+    </header>
+    <div class="row hero">
+      <div>
+        <h1>Power ratings</h1>
+        <p id="context">Men’s college basketball</p>
+      </div>
+      <div class="toolbar">
+        <label>Season<select id="year"></select></label
+        ><label>Results through<input id="through" type="date" /></label
+        ><button id="latest" style="align-self: end">Latest</button>
+      </div>
+    </div>
+    <nav aria-label="Research views" role="tablist">
+      <button role="tab" data-tab="rankings">Rankings</button>
+      <button role="tab" data-tab="matchup">Matchups</button>
+      <button role="tab" data-tab="bracket">Tournament</button>
+      <button role="tab" data-tab="backtest">Backtest</button>
+    </nav>
+    <p id="error" role="alert"></p>
+    <main id="view" aria-live="polite">Loading ratings…</main>
+    <details id="method">
+      <summary>How the ratings work</summary>
+      <p>
+        Each game compares a team’s offense with its opponent’s defense. The model repeatedly adjusts both
+        against the rest of the schedule and estimates each team’s pace against an average opponent. The two
+        teams’ average trip count is used for efficiency. Tempo is normalized to 40 minutes. Earlier games
+        lose half their weight every 95 days. Part of each game’s three-point and free throw luck is removed.
+      </p>
+      <p>
+        A final correction looks at how a team plays. Shot mix, assists, rebounds, blocks and free throws are
+        adjusted for opponents. Earlier seasons show which of them signal that a team will do better or worse
+        than its efficiency suggests.
+        The home edge also grows with how far the visitor traveled.
+      </p>
+      <p>
+        Small samples lean on an expected starting level. It combines the school’s past ratings, its
+        conference and the earlier production of its players. Once a box score shows who is playing,
+        transfers bring their history with them. Every forecast uses box scores from earlier dates only.
+      </p>
+      <p>
+        <b>AdjEM</b> is adjusted offense minus adjusted defense in points per 100 possessions. Lower defense
+        is better. <b>SOS</b> averages opponents’ adjusted margins at the selected date. <b>Luck</b> is actual
+        wins minus expected wins using each game’s pregame probability. It can reflect model error.
+        <b>HCA</b> is estimated home advantage in points, based on previous seasons and pulled toward 3.2.
+        <b>Δ7</b> is rank movement over seven days.
+      </p>
+      <p>
+        Only games between two schools with recorded conference IDs count. This approximates D-I membership.
+        Conference names use today’s labels. Missing possessions fall back to box-score estimates. Games with
+        neither source still count for records and historical forecasts. All dates use the season’s ending
+        year for selection.
+      </p>
+    </details>
+    <footer>
+      <span
+        >Independent HoopsDB model · Data:
+        <a href="https://github.com/sportsdataverse/sportsdataverse-data/releases">SportsDataverse</a>
+        (sportsdataverse.org), CC BY 4.0 · ESPN</span
+      ><span>Local historical replay</span>
+    </footer>
+    <dialog>
+      <div class="row">
+        <h2 id="profileTitle"></h2>
+        <button id="close">Close</button>
+      </div>
+      <div id="profile"></div>
+    </dialog>
+    <script>
+      const $ = (sel) => document.querySelector(sel)
+      const esc = (value) =>
+        String(value).replace(
+          /[&<>"']/g,
+          (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[x],
+        )
+      const fixed = (n, k = 1) => (n == null ? '—' : n.toFixed(k))
+      const sign = (n, k = 1) => (n == null ? '—' : (n > 0 ? '+' : '') + fixed(n, k))
+      const pct = (p) => (p == null ? '—' : (100 * p).toFixed(1) + '%')
+      const count = (n) => n.toLocaleString('en-US')
+      const view = $('#view')
+      const params = new URLSearchParams(location.search)
+      let tab = ['rankings', 'matchup', 'bracket', 'backtest'].includes(params.get('tab'))
+        ? params.get('tab')
+        : 'rankings'
+      let summary,
+        data,
+        school,
+        year,
+        through,
+        sort = 'rank',
+        asc = true,
+        field = [],
+        pair = [],
+        neutral = true,
+        request = 0,
+        scope = 'evaluation'
+      function error(e) {
+        $('#error').textContent = e.message
+      }
+      async function get(path, args = {}) {
+        const res = await fetch(
+          '/api/ratings/' +
+            path +
+            '?' +
+            new URLSearchParams({ season: year || '', through: through || '', ...args }),
+        )
+        const result = await res.json()
+        if (!res.ok) throw Error(result.error || 'Could not load ratings.')
+        return result
+      }
+      const label = (t) => esc(school.get(t).name)
+      const teamLink = (id) => '<button class="link" data-team="' + id + '">' + label(id) + '</button>'
+      const kpis = (values) =>
+        '<div class="kpis">' +
+        values
+          .map(([name, v]) => '<div><small>' + name + '</small><strong>' + v + '</strong></div>')
+          .join('') +
+        '</div>'
+      const option = (v, title, sel) =>
+        '<option value="' + esc(v) + '" ' + (v == sel ? 'selected' : '') + '>' + esc(title) + '</option>'
+      const table = (cols, rows) =>
+        '<div class="scroll"><table><thead><tr>' +
+        cols.map((c) => '<th>' + c + '</th>').join('') +
+        '</tr></thead><tbody>' +
+        rows.join('') +
+        '</tbody></table></div>'
+      const row = (cells) => '<tr>' + cells.map((c) => '<td>' + c + '</td>').join('') + '</tr>'
+      const selectors = (id) =>
+        [...school.values()]
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .map((t) => option(t.id, t.name + '  #' + t.rank, id))
+          .join('')
+      function download(fields, rows, name) {
+        const cell = (x) =>
+          '"' +
+          String(x ?? '')
+            .replace(/^[=+@-]/, (c) => (typeof x === 'string' ? "'" + c : c))
+            .replaceAll('"', '""') +
+          '"'
+        const csv = [fields, ...rows].map((r) => r.map(cell).join(',')).join('\r\n')
+        const a = document.createElement('a')
+        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
+        a.download = name + '.csv'
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(a.href), 3000)
+      }
+      async function refresh(y, day) {
+        const stamp = ++request,
+          info = summary.seasons[y]
+        if (!info) return
+        const d = day && day >= info.start && day <= info.end ? day : info.end
+        $('#error').textContent = ''
+        $('#year').value = y
+        Object.assign($('#through'), { min: info.start, max: info.end, value: d })
+        const result = await get('table', { season: y, through: d })
+        if (stamp !== request) return
+        year = y
+        through = d
+        data = result
+        school = new Map(data.teams.map((t) => [t.id, t]))
+        pair = data.teams.slice(0, 2).map((t) => t.id)
+        field = data.teams.slice(0, 16).map((t) => t.id)
+        $('#context').textContent =
+          data.teams.length +
+          ' teams  ·  ' +
+          count(data.teams.reduce((n, t) => n + t.games, 0) / 2) +
+          ' D-I games  ·  ' +
+          fixed(data.mean) +
+          ' pts / 100  ·  ' +
+          fixed(data.pace) +
+          ' trips / 40'
+        render()
+      }
+      function render() {
+        ++request
+        $('#error').textContent = ''
+        document
+          .querySelectorAll('[data-tab]')
+          .forEach((n) => n.setAttribute('aria-selected', String(n.dataset.tab === tab)))
+        history.replaceState(null, '', '?' + new URLSearchParams({ tab, season: year, through }))
+        ;({ rankings, matchup, bracket, backtest })[tab]()
+      }
+      function rankings() {
+        const conf = [...new Set(data.teams.map((t) => t.conf))].sort()
+        view.innerHTML =
+          '<div class="toolbar"><input type="search" id="find" aria-label="Filter schools" placeholder="Find a team"><select id="conf" aria-label="Conference"><option value="">All conferences</option>' +
+          conf.map((c) => option(c, c)).join('') +
+          '</select><small id="matches"></small><button id="csv">CSV ↓</button></div><div id="board"></div><p>Choose a school for its game log. Records include D-I opponents only. See the definitions below.</p>'
+        const cols = [
+          ['rank', '#'],
+          ['name', 'School'],
+          ['conf', 'Conf'],
+          ['wins', 'W–L'],
+          ['net', 'AdjEM'],
+          ['off', 'AdjO'],
+          ['def', 'AdjD'],
+          ['tempo', 'Tempo'],
+          ['sos', 'SOS'],
+          ['luck', 'Luck'],
+          ['court', 'HCA'],
+          ['change', 'Δ7'],
+        ]
+        let filtered = []
+        function draw() {
+          const key = $('#find').value.toLowerCase().trim(),
+            conf = $('#conf').value
+          filtered = data.teams
+            .filter((t) => (!conf || t.conf === conf) && t.name.toLowerCase().includes(key))
+            .sort((a, b) => {
+              if (a[sort] == null || b[sort] == null) return Number(b[sort] != null) - Number(a[sort] != null)
+              return (
+                (asc ? 1 : -1) *
+                  (typeof a[sort] === 'string' ? a[sort].localeCompare(b[sort]) : a[sort] - b[sort]) ||
+                a.rank - b.rank
+              )
+            })
+          $('#matches').textContent = filtered.length + ' schools'
+          const head = cols
+            .map(
+              ([k, c]) =>
+                '<th class="' +
+                (k === 'name' ? 'gridTeam left ' : '') +
+                (k === sort ? 'strong' : '') +
+                '"><button data-sort="' +
+                k +
+                '">' +
+                c +
+                (k === sort ? (asc ? ' ↑' : ' ↓') : '') +
+                '</button></th>',
+            )
+            .join('')
+          const rows = filtered
+            .map(
+              (t) =>
+                '<tr><td class="muted">' +
+                t.rank +
+                '</td><td class="gridTeam left">' +
+                teamLink(t.id) +
+                '</td><td class="muted">' +
+                esc(t.conf) +
+                '</td><td>' +
+                t.wins +
+                '–' +
+                (t.games - t.wins) +
+                '</td><td class="strong"><strong>' +
+                sign(t.net, 2) +
+                '</strong></td><td>' +
+                fixed(t.off) +
+                '</td><td>' +
+                fixed(t.def) +
+                '</td><td>' +
+                fixed(t.tempo) +
+                '</td><td>' +
+                sign(t.sos) +
+                '</td><td>' +
+                sign(t.luck, 2) +
+                '</td><td>' +
+                fixed(t.court) +
+                '</td><td class="' +
+                (t.change > 0 ? 'pos' : t.change < 0 ? 'neg' : 'muted') +
+                '">' +
+                (t.change ? sign(t.change, 0) : '·') +
+                '</td></tr>',
+            )
+            .join('')
+          const scroll = $('#board .scroll')?.scrollLeft || 0
+          $('#board').innerHTML = rows
+            ? '<div class="scroll"><table><thead><tr>' +
+              head +
+              '</tr></thead><tbody>' +
+              rows +
+              '</tbody></table></div>'
+            : '<p>No matching schools.</p>'
+          if (rows) $('#board .scroll').scrollLeft = scroll
+        }
+        $('#find').oninput = $('#conf').onchange = draw
+        $('#board').onclick = (e) => {
+          const k = e.target.dataset.sort
+          if (!k) return
+          asc = k === sort ? !asc : ['rank', 'name', 'conf', 'def'].includes(k)
+          sort = k
+          draw()
+        }
+        $('#csv').onclick = () => {
+          const keys = Object.keys(data.teams[0])
+          download(
+            keys,
+            filtered.map((t) => keys.map((k) => t[k])),
+            'ratings-' + through,
+          )
+        }
+        draw()
+      }
+      function profileCharts(s) {
+        const points = s.trend
+        let trend = ''
+        if (points.length >= 2) {
+          const min = Math.min(...points.map((p) => p.rank))
+          const max = Math.max(min + 1, ...points.map((p) => p.rank))
+          const x = (i) => 44 + (536 * i) / (points.length - 1),
+            y = (p) => 18 + (92 * (p.rank - min)) / (max - min)
+          const path = points.map((p, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(p)).join(' ')
+          const circles = points
+            .map(
+              (p, i) =>
+                '<circle r="4" fill="#ffac77" cx="' +
+                x(i) +
+                '" cy="' +
+                y(p) +
+                '"><title>' +
+                p.day +
+                ' · #' +
+                p.rank +
+                ' · AdjEM ' +
+                sign(p.net) +
+                '</title></circle>',
+            )
+            .join('')
+          trend =
+            '<h3>Rank after each game date</h3><svg style="width:100%;max-height:185px" viewBox="0 0 610 144" role="img" aria-label="Best rank ' +
+            min +
+            ', latest rank ' +
+            points.at(-1).rank +
+            '"><path d="M44 18H580M44 110H580" stroke="#424955"/><g font-size="12" fill="#a6afbb"><text x="0" y="22">#' +
+            min +
+            '</text><text x="0" y="114">#' +
+            max +
+            '</text><text x="44" y="135">' +
+            points[0].day +
+            '</text><text x="580" text-anchor="end" y="135">' +
+            points.at(-1).day +
+            '</text></g><path d="' +
+            path +
+            '" stroke="#ffac77" stroke-width="2" fill="none"/>' +
+            circles +
+            '</svg>'
+        }
+        const f = s.factors
+        if (!f.n) return trend
+        const headings = ['Effective FG', 'Turnover rate', 'Off. rebounding', 'FTA / FGA']
+        const factors =
+          '<h3>Four Factors</h3><small>Raw rates from ' +
+          f.n +
+          ' complete games. Each row shows the team with the ball.</small>' +
+          table(
+            ['Side', ...headings],
+            ['offense', 'defense'].map((key, i) =>
+              row([i ? 'Opponents' : 'Team', ...f[key].map((p) => pct(p))]),
+            ),
+          )
+        return trend + factors
+      }
+      async function profile(id) {
+        const t = school.get(id),
+          modal = $('dialog'),
+          target = $('#profile')
+        $('#profileTitle').textContent = '#' + t.rank + ' ' + t.name
+        target.textContent = 'Loading games…'
+        if (!modal.open) modal.showModal()
+        const s = await get('team', { id })
+        if (!modal.open || $('#profileTitle').textContent !== '#' + t.rank + ' ' + t.name) return
+        const stats = kpis([
+          ['Record', t.wins + '–' + (t.games - t.wins)],
+          ['AdjEM', sign(t.net, 2)],
+          ['AdjO', fixed(t.off)],
+          ['AdjD', fixed(t.def)],
+          ['Tempo', fixed(t.tempo)],
+          ['SOS', sign(t.sos)],
+        ])
+        const schedule = s.upcoming.length
+          ? '<h3>Remaining scheduled games</h3><p>' +
+            fixed(t.wins + s.upcoming.reduce((n, g) => n + g.probability, 0)) +
+            ' projected wins in ' +
+            (t.games + s.upcoming.length) +
+            ' games with ratings held fixed.</p>' +
+            table(
+              ['Date', 'Site', 'Opponent', 'Margin¹', 'Win %'],
+              s.upcoming.map((g) =>
+                row([g.day, g.site, teamLink(g.opponent), sign(g.forecast), pct(g.probability)]),
+              ),
+            )
+          : ''
+        target.innerHTML =
+          stats +
+          '<p>' +
+          t.used +
+          ' games with efficiency data · ' +
+          fixed(t.expected) +
+          ' expected wins before tipoff · ' +
+          sign(t.luck, 2) +
+          ' luck</p><br>' +
+          profileCharts(s) +
+          '<h3>Game log</h3>' +
+          table(
+            ['Date', 'Site', 'Opponent', 'Score', 'Margin¹', 'Win %', 'Trips'],
+            s.games
+              .reverse()
+              .map((g) =>
+                row([
+                  g.day,
+                  g.site,
+                  teamLink(g.opponent),
+                  '<a href="https://www.espn.com/mens-college-basketball/game/_/gameId/' +
+                    g.id +
+                    '" target="_blank" rel="noreferrer">' +
+                    (g.points > g.allowed ? 'W ' : 'L ') +
+                    g.points +
+                    '–' +
+                    g.allowed +
+                    '</a>',
+                  sign(g.forecast),
+                  pct(g.probability),
+                  g.source,
+                ]),
+              ),
+          ) +
+          schedule +
+          '<small>¹ Projected margin for this team. Positive means favored. Historical predictions use only prior dates.</small>'
+      }
+      function matchup() {
+        const upcoming = data.schedule.length
+          ? '<h2>Next seven days</h2><p>Projected scores with today’s ratings held fixed. Select a matchup to change the venue.</p>' +
+            table(
+              ['Date', 'Away', 'Home', 'Site', 'Score', 'Home win', ''],
+              data.schedule.map((g, i) =>
+                row([
+                  g.day,
+                  teamLink(g.awayId),
+                  teamLink(g.homeId),
+                  g.neutral ? 'Neutral' : 'Home',
+                  fixed(g.away, 0) + '–' + fixed(g.home, 0),
+                  pct(g.probability),
+                  '<button data-game="' + i + '">Compare ↗</button>',
+                ]),
+              ),
+            )
+          : ''
+        view.innerHTML =
+          '<div class="panel"><div class="choose"><label>First team<select id="first">' +
+          selectors(pair[0]) +
+          '</select></label><button id="swap">Swap ⇄</button><label>Second team<select id="second">' +
+          selectors(pair[1]) +
+          '</select></label></div><div style="margin-top:16px"><label style="display:flex;gap:8px"><input id="neutral" type="checkbox" ' +
+          (neutral ? 'checked' : '') +
+          '>Neutral floor · uncheck for first team at home</label></div><div id="prediction"></div></div>' +
+          upcoming
+        async function predict() {
+          const stamp = ++request
+          pair = [+$('#first').value, +$('#second').value]
+          neutral = $('#neutral').checked
+          const a = school.get(pair[0]),
+            b = school.get(pair[1])
+          $('#prediction').textContent = ''
+          $('#error').textContent = ''
+          if (a === b) {
+            $('#prediction').textContent = 'Select two different teams.'
+            return
+          }
+          const f = await get('matchup', { home: a.id, away: b.id, neutral: Number(neutral) })
+          if (stamp !== request) return
+          const winner = f.margin > 0 ? a : b
+          $('#prediction').innerHTML =
+            '<div class="duel"><div><h2>' +
+            teamLink(a.id) +
+            '</h2><strong class="strong">' +
+            fixed(f.home) +
+            '</strong></div><small>vs</small><div><h2>' +
+            teamLink(b.id) +
+            '</h2><strong>' +
+            fixed(f.away) +
+            '</strong></div></div><div class="bar"><span style="width:' +
+            f.probability * 100 +
+            '%"></span></div><div class="row"><strong>' +
+            pct(f.probability) +
+            '</strong><small>Win probability</small><strong>' +
+            pct(1 - f.probability) +
+            '</strong></div>' +
+            kpis([
+              [
+                'Implied spread',
+                Math.abs(f.margin) < 0.05 ? 'Even' : label(winner.id) + ' −' + fixed(Math.abs(f.margin)),
+              ],
+              ['Projected total', fixed(f.home + f.away)],
+              ['Possessions', fixed(f.pace)],
+              ['Home edge', neutral ? 'None' : sign(f.edge)],
+            ]) +
+            table(
+              ['Matchup', 'Rank', 'AdjEM', 'AdjO', 'AdjD', 'Tempo', 'SOS'],
+              [a, b].map((t) =>
+                row([
+                  teamLink(t.id),
+                  t.rank,
+                  sign(t.net),
+                  fixed(t.off),
+                  fixed(t.def),
+                  fixed(t.tempo),
+                  sign(t.sos),
+                ]),
+              ),
+            )
+        }
+        $('#first').onchange = $('#second').onchange = $('#neutral').onchange = () => predict().catch(error)
+        $('#swap').onclick = () => {
+          pair.reverse()
+          matchup()
+        }
+        predict().catch(error)
+      }
+      function bracket() {
+        view.innerHTML =
+          '<div class="row"><h2>Neutral-court tournament</h2><div class="toolbar"><select aria-label="Field size" id="size">' +
+          [4, 8, 16, 32, 64].map((n) => option(n, n + ' teams', field.length)).join('') +
+          '</select><button id="reset">Reset to top teams</button></div></div><p>Seeded single elimination. Each round combines every possible opponent with its probability of advancing. The field is hypothetical.</p><details id="edit"><summary>Change teams and seeds</summary><div class="choices" id="choices"></div></details><div id="odds">Calculating odds…</div>'
+        const reset = () => {
+          field = data.teams.slice(0, +$('#size').value).map((t) => t.id)
+          bracket()
+        }
+        $('#reset').onclick = $('#size').onchange = reset
+        $('#edit').ontoggle = () => {
+          if (!$('#edit')?.open || $('#choices').children.length) return
+          $('#choices').innerHTML = field
+            .map(
+              (id, i) =>
+                '<label>Seed ' +
+                (i + 1) +
+                '<select data-seed="' +
+                i +
+                '">' +
+                selectors(id) +
+                '</select></label>',
+            )
+            .join('')
+        }
+        $('#choices').onchange = (e) => {
+          const i = +e.target.dataset.seed,
+            v = +e.target.value,
+            existing = field.indexOf(v)
+          if (existing >= 0) {
+            field[existing] = field[i]
+            $('[data-seed="' + existing + '"]').value = field[i]
+          }
+          field[i] = v
+          odds().catch(error)
+        }
+        async function odds() {
+          const stamp = ++request
+          const teams = await get('bracket', { seeds: field.join(',') })
+          if (stamp !== request) return
+          const rounds = teams[0].rounds.map((_, i) => field.length / 2 ** (i + 1))
+          teams.sort((a, b) => b.rounds.at(-1) - a.rounds.at(-1))
+          const draw = teams[0]
+          $('#odds').innerHTML =
+            kpis([
+              ['Title favorite', label(draw.id)],
+              ['Championship', pct(draw.rounds.at(-1))],
+              ['Final', pct(draw.rounds.at(-2))],
+            ]) +
+            table(
+              [
+                'Seed',
+                'School',
+                'First opponent',
+                ...rounds.map((n) =>
+                  n === 1 ? 'Title' : n === 2 ? 'Final' : n === 4 ? 'Final Four' : 'Last ' + n,
+                ),
+              ],
+              teams.map((t) =>
+                row([
+                  t.seed,
+                  teamLink(t.id),
+                  label(field[field.length - t.seed]),
+                  ...t.rounds.map(
+                    (p) =>
+                      '<div class="heat" style="--share:' +
+                      p * 100 +
+                      '%">' +
+                      (p < 0.001 ? '&lt;0.1%' : pct(p)) +
+                      '</div>',
+                  ),
+                ]),
+              ),
+            )
+        }
+        odds().catch(error)
+      }
+      function calibration(bins) {
+        let nodes = ''
+        for (const b of bins) {
+          if (!b.n) continue
+          const x = b.p / b.n,
+            y = b.wins / b.n
+          nodes +=
+            '<circle cx="' +
+            (38 + x * 302) +
+            '" cy="' +
+            (235 - y * 210) +
+            '" r="' +
+            (3 + Math.sqrt(b.n / bins.reduce((s, v) => s + v.n, 0)) * 12) +
+            '" fill="#ffac77"><title>' +
+            pct(x) +
+            ' forecast · ' +
+            pct(y) +
+            ' observed · ' +
+            b.n +
+            ' games</title></circle>'
+        }
+        return (
+          '<svg viewBox="0 0 370 277" role="img" aria-label="Predicted home win rate on the horizontal axis, observed win rate on the vertical axis" id="chart"><g stroke="#424955" fill="none"><path d="M38 25V235H340M38 130H340M189 235V25" /><path stroke="#a6afbb" stroke-dasharray="5 4" d="M38 235L340 25"/></g><g fill="#a6afbb" font-size="11"><text x="5" y="28">100%</text><text x="8" y="133">50%</text><text x="10" y="238">0%</text><text x="35" y="251">0%</text><text x="177" y="251">50%</text><text x="313" y="251">100%</text><text x="128" y="271">Forecast home win %</text></g>' +
+          nodes +
+          '</svg>'
+        )
+      }
+      function spreadReport(report) {
+        if (!report?.all) return ''
+        const rate = (x) => (x.rate == null ? '—' : fixed(100 * x.rate, 2) + '%')
+        const record = (x) => [x.win, x.loss, x.push].map(count).join('–')
+        const ours = report.all.models.HoopsDB
+        let html =
+          '<br><h2>Against the spread</h2><p>We take the side favored by the difference between the model and market. A 7-point home projection implies a home spread of −7. At a market spread of −4.5, that gives the home team a 2.5-point advantage. The final margin determines whether it covers −4.5.</p>'
+        if (ours.n) {
+          html += kpis([
+            ['Market lines', count(ours.n)],
+            ['Wins', count(ours.win)],
+            ['Losses', count(ours.loss)],
+            ['Pushes', count(ours.push)],
+            ['Cover rate', rate(ours)],
+          ])
+          html +=
+            '<p>HoopsDB across all available lines. Pushes and exact model–market ties are excluded from cover rates. Quote times and prices are unverified. The main archive has no lines for the 2024 or 2025 seasons.</p>'
+        } else html += '<p>No archived market lines in this period.</p>'
+        function matched(s, title, source) {
+          if (!s) return ''
+          const body = Object.entries(s.models).map(([name, x]) =>
+            row([name, fixed(x.mae, 2), fixed(x.linedMae, 2), s.lined ? record(x) : '—', rate(x)]),
+          )
+          if (s.lined) body.push(row(['Market', '—', fixed(s.marketMae, 2), '—', '—']))
+          return (
+            '<br><h3>' +
+            title +
+            '</h3><small>' +
+            count(s.games) +
+            ' matched games · ' +
+            count(s.lined) +
+            ' with a line</small>' +
+            table(['Model', 'All MAE', 'With line MAE', 'W–L–P', 'ATS'], body) +
+            '<p>' +
+            source +
+            ' MAE is average absolute margin error in points. Each column uses the same games for every model.</p>'
+          )
+        }
+        html += matched(
+          report.torvik,
+          'Archived Torvik projections',
+          'These use the historical results field from <a href="https://barttorvik.com/">Bart Torvik</a>, separate from the dated snapshot below.',
+        )
+        html += matched(
+          report.kenpom,
+          'KenPom sample',
+          'Local FanMatch extracts and their saved sportsbook lines. This small sample is descriptive only.',
+        )
+        if (ours.n)
+          html +=
+            '<details><summary>HoopsDB by absolute spread difference</summary>' +
+            table(
+              ['Difference', 'Games', 'W–L–P', 'Pass', 'ATS'],
+              report.bands.map((b) => row([esc(b.label), count(b.n), record(b), count(b.pass), rate(b)])),
+            ) +
+            '<p>Exploratory groups based on unrounded projections. A larger difference does not establish a profitable strategy.</p></details>'
+        return html
+      }
+      function backtest() {
+        const current = summary.seasons[year]
+        const evaluation = Object.keys(summary.evaluation).length > 0
+        const heldout = Object.keys(summary.heldout).length > 0
+        if (!evaluation) scope = 'season'
+        const m = scope === 'season' ? current.metrics : summary[scope]
+        const info =
+          scope === 'season'
+            ? year + ' season · through ' + current.end
+            : scope === 'evaluation'
+              ? 'Seasons 2019 onward · includes 2019–2022, which were used to design the model'
+              : scope === 'heldout'
+                ? '2023 onward · settings chosen on earlier seasons'
+              : 'All seasons except warm-up'
+        let html =
+          '<div class="row"><h2>Forecast accuracy</h2><select aria-label="Evaluation period" id="scope">' +
+          (evaluation ? option('evaluation', '2019 onward', scope) : '') +
+          (heldout ? option('heldout', '2023 onward (later check)', scope) : '') +
+          option('season', year + ' season', scope) +
+          (Object.keys(summary.overall).length ? option('overall', 'All replay seasons', scope) : '') +
+          '</select></div><p>' +
+          info +
+          '. Results here use the full period, independent of the rankings date.</p>'
+        const compare = (names) =>
+          table(
+            ['Model', 'Games', 'Winners', 'Brier', 'Log loss', 'Margin MAE', 'RMSE'],
+            names.map(([key, name]) => {
+              const t = m[key]
+              return row([
+                name,
+                count(t.n),
+                pct(t.accuracy),
+                fixed(t.brier, 4),
+                fixed(t.logloss, 4),
+                fixed(t.mae, 2),
+                fixed(t.rmse, 2),
+              ])
+            }),
+          )
+        html += kpis([
+          ['Games', count(m.index.n)],
+          ['Winners', pct(m.index.accuracy)],
+          ['Brier score', fixed(m.index.brier, 4)],
+          ['Margin error', fixed(m.index.mae, 2) + ' pts'],
+        ])
+        html +=
+          compare([
+            ['index', 'HoopsDB'],
+            ['elo', 'Elo'],
+            ['home', 'Home advantage only'],
+          ]) +
+          '<p>Predictions are frozen before the first game of each date. Lower Brier and log loss mean better probabilities. Margin MAE measures average absolute error in points. Even picks get half credit.</p>'
+        html += spreadReport(scope === 'season' ? current.spreads : summary.spreads?.[scope])
+        if (m.market)
+          html +=
+            '<br><h3>Games with an archived spread</h3>' +
+            compare([
+              ['marketIndex', 'HoopsDB'],
+              ['market', 'Market spread'],
+            ]) +
+            '<p>The archive does not establish an exact quote time. Market probabilities assume an 11-point margin standard deviation. Lines never enter the model.</p>'
+        if (m.torvik)
+          html +=
+            '<br><h3>Games in the Torvik snapshot</h3>' +
+            compare([
+              ['torvikIndex', 'HoopsDB'],
+              ['torvik', 'Torvik snapshot'],
+            ]) +
+            '<p><a href="https://barttorvik.com/">Bart Torvik</a> snapshot from ' +
+            esc(summary.torvikDate.slice(0, 10)) +
+            '. Only games on later dates qualify. Our forecasts update daily, so the two forecasts have different information.</p>'
+        html +=
+          '<div class="panel split"><div><h2>' +
+          year +
+          ' calibration</h2><p>Each dot groups games by predicted home win probability. Its height is the actual win rate. Perfect forecasts in aggregate would track the diagonal.</p><p>' +
+          count(current.plays) +
+          ' games with reconstructed trips · ' +
+          count(current.box) +
+          ' box estimates · ' +
+          count(current.metrics.index.n - current.plays - current.box) +
+          ' without efficiency data</p></div>' +
+          calibration(current.bins) +
+          '</div>'
+        html +=
+          '<h3>Season history</h3><p>2008 initializes the full archive. Settings were chosen on seasons through 2022. Seasons from 2023 on have been used to check four versions of the model. Each row includes all available games in that season.</p>' +
+          table(
+            ['Season', 'Games', 'Accuracy', 'Brier', 'Elo Brier', 'MAE', 'Market games'],
+            Object.entries(summary.seasons)
+              .reverse()
+              .map(([y, s]) =>
+                row([
+                  y + (s.warmup ? ' · warm-up' : ''),
+                  count(s.metrics.index.n),
+                  pct(s.metrics.index.accuracy),
+                  fixed(s.metrics.index.brier, 4),
+                  fixed(s.metrics.elo.brier, 4),
+                  fixed(s.metrics.index.mae, 2),
+                  count(s.metrics.market?.n || 0),
+                ]),
+              ),
+          )
+        view.innerHTML = html
+        $('#scope').onchange = (e) => {
+          scope = e.target.value
+          backtest()
+        }
+      }
+      document.addEventListener('click', (e) => {
+        const b = e.target.closest('button')
+        if (!b) return
+        if (b.dataset.tab && data) {
+          tab = b.dataset.tab
+          render()
+        }
+        if (b.dataset.team) profile(+b.dataset.team).catch(error)
+        if (b.dataset.game) {
+          const g = data.schedule[+b.dataset.game]
+          pair = [g.homeId, g.awayId]
+          neutral = g.neutral
+          matchup()
+          window.scrollTo(0, 0)
+        }
+      })
+      $('#close').onclick = () => $('dialog').close()
+      $('#year').onchange = (e) => refresh(e.target.value).catch(error)
+      $('#through').onchange = (e) => refresh($('#year').value, e.target.value).catch(error)
+      $('#latest').onclick = () => refresh(Object.keys(summary.seasons).at(-1)).catch(error)
+      get('summary')
+        .then((s) => {
+          summary = s
+          const years = Object.keys(s.seasons).reverse()
+          $('#year').innerHTML = years.map((y) => option(y, y - 1 + '–' + y.slice(-2))).join('')
+          return refresh(
+            years.includes(params.get('season')) ? params.get('season') : years[0],
+            params.get('through'),
+          )
+        })
+        .catch((e) => {
+          view.textContent = ''
+          error(e)
+        })
+    </script>
+  </body>
+</html>

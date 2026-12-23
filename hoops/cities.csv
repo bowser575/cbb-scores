@@ -1,0 +1,460 @@
+state,city,lat,lon
+AB,Lethbridge,49.69,-112.84
+AK,Anchorage,61.174,-149.284
+AK,Fairbanks,64.837,-147.652
+AL,Auburn,32.608,-85.495
+AL,Birmingham,33.527,-86.797
+AL,Dothan,31.234,-85.407
+AL,Florence,34.83,-87.666
+AL,Homewood,33.459,-86.81
+AL,Huntsville,34.698,-86.677
+AL,Jacksonville,33.81,-85.755
+AL,Mobile,30.668,-88.1
+AL,Montgomery,32.349,-86.267
+AL,Normal,34.78,-86.57
+AL,Troy,31.802,-85.967
+AL,Tuscaloosa,33.234,-87.528
+AR,Conway,35.074,-92.467
+AR,Fayetteville,36.071,-94.167
+AR,Hot Springs,34.658,-92.969
+AR,Jonesboro,35.82,-90.679
+AR,Little Rock,34.725,-92.359
+AR,North Little Rock,34.782,-92.235
+AR,Pine Bluff,34.212,-92.018
+AZ,Flagstaff,35.185,-111.621
+AZ,Glendale,33.533,-112.19
+AZ,Phoenix,33.572,-112.09
+AZ,Prescott Valley,34.598,-112.318
+AZ,Tempe,33.388,-111.932
+AZ,Tuba City,36.125,-111.247
+AZ,Tucson,32.153,-110.871
+BC,Vancouver,49.28,-123.12
+Bahamas,Bimini,25.05,-77.4
+Bahamas,Nassau,25.05,-77.4
+CA,Anaheim,33.856,-117.759
+CA,Bakersfield,35.353,-119.038
+CA,Berkeley,37.866,-122.299
+CA,Davis,38.556,-121.738
+CA,Fresno,36.783,-119.793
+CA,Fullerton,33.886,-117.928
+CA,Inglewood,33.956,-118.344
+CA,Irvine,33.678,-117.771
+CA,Long Beach,33.781,-118.168
+CA,Los Angeles,34.019,-118.411
+CA,Malibu,34.026,-118.76
+CA,Moraga,37.846,-122.123
+CA,Northridge,34.24,-118.53
+CA,Oakland,37.77,-122.226
+CA,Oceanside,33.225,-117.306
+CA,Palm Springs,33.803,-116.538
+CA,Riverside,33.938,-117.393
+CA,Sacramento,38.568,-121.468
+CA,San Diego,32.815,-117.136
+CA,San Francisco,37.727,-123.032
+CA,San Jose,37.296,-121.815
+CA,San Juan Capistrano,33.501,-117.654
+CA,San Luis Obispo,35.266,-120.668
+CA,Santa Barbara,34.404,-119.714
+CA,Santa Clara,37.365,-121.968
+CA,Santa Cruz,36.974,-122.035
+CA,Seaside,36.625,-121.818
+CA,Stanford,37.427,-122.168
+CA,Stockton,37.977,-121.309
+CA,Thousand Oaks,34.193,-118.874
+CO,Boulder,40.024,-105.251
+CO,Colorado Springs,38.867,-104.761
+CO,Denver,39.762,-104.881
+CO,Fort Collins,40.548,-105.065
+CO,Greeley,40.414,-104.771
+CT,Bridgeport,41.187,-73.196
+CT,Fairfield,41.176,-73.272
+CT,Hamden,41.397,-72.922
+CT,Hartford,41.766,-72.682
+CT,New Britain,41.677,-72.786
+CT,New Haven,41.311,-72.925
+CT,Storrs,41.809,-72.252
+CT,Uncasville,41.49,-72.09
+CT,West Hartford,41.767,-72.755
+CT,West Haven,41.272,-72.967
+Cayman Islands,George Town,19.3,-81.4
+China,Shanghai,31.2,121.5
+DC,Washington,38.904,-77.017
+DE,Dover,39.161,-75.522
+DE,Newark,39.678,-75.757
+DE,Wilmington,39.736,-75.532
+England,London,51.5,-0.1
+FL,Ave Maria,26.323,-81.439
+FL,Babson Park,27.834,-81.528
+FL,Boca Raton,26.373,-80.104
+FL,Coral Gables,25.683,-80.262
+FL,Daytona Beach,29.191,-81.097
+FL,DeLand,29.023,-81.286
+FL,Deland,29.023,-81.286
+FL,Destin,30.404,-86.471
+FL,Estero,26.426,-81.8
+FL,Fort Lauderdale,26.141,-80.147
+FL,Fort Myers,26.62,-81.83
+FL,Gainesville,29.68,-82.347
+FL,Jacksonville,30.337,-81.662
+FL,Kissimmee,28.303,-81.418
+FL,Lake Buena Vista,28.377,-81.525
+FL,Lakeland,28.055,-81.955
+FL,Melbourne,28.088,-80.665
+FL,Miami,25.775,-80.209
+FL,Miami Shores,25.867,-80.178
+FL,Naples,26.15,-81.795
+FL,Niceville,30.529,-86.476
+FL,Orlando,28.409,-81.255
+FL,Pensacola,30.441,-87.191
+FL,Saint Petersburg,27.763,-82.644
+FL,St. Augustine,29.896,-81.311
+FL,St. Petersburg,27.763,-82.644
+FL,Sunrise,26.172,-80.262
+FL,Tallahassee,30.454,-84.252
+FL,Tampa,27.966,-82.478
+GA,Athens,33.928,-83.354
+GA,Atlanta,33.763,-84.423
+GA,Carrollton,33.582,-85.084
+GA,College Park,33.641,-84.464
+GA,Duluth,34.002,-84.15
+GA,Kennesaw,34.027,-84.617
+GA,Macon,32.84,-83.63
+GA,Marietta,33.954,-84.542
+GA,Savannah,32.018,-81.196
+GA,Statesboro,32.438,-81.776
+GB,Freeport,26.53,-78.7
+Germany,Ramstein,50,8
+HI,Honolulu,27.793,-175.848
+HI,Laie,21.646,-157.923
+HI,Lihue,21.973,-159.356
+HI,Maui,20.88,-156.68
+HI,Pearl Harbor,21.35,-157.95
+HI,Wailuku,20.885,-156.504
+IA,Ames,42.026,-93.621
+IA,Cedar Falls,42.519,-92.454
+IA,Des Moines,41.573,-93.61
+IA,Grinnell,41.735,-92.725
+IA,Iowa City,41.656,-91.531
+IA,Sioux City,42.495,-96.39
+ID,Boise,43.6,-116.232
+ID,Idaho Falls,43.489,-112.036
+ID,Moscow,46.731,-116.999
+ID,Nampa,43.586,-116.566
+ID,Pocatello,42.873,-112.464
+IL,Canton,40.564,-90.037
+IL,Carbondale,37.722,-89.224
+IL,Champaign,40.114,-88.275
+IL,Charleston,39.484,-88.178
+IL,Chicago,41.837,-87.685
+IL,Dekalb,41.929,-88.746
+IL,Edwardsville,38.791,-89.989
+IL,Evanston,42.046,-87.694
+IL,Hoffman Estates,42.065,-88.153
+IL,Macomb,40.47,-90.683
+IL,Moline,41.482,-90.493
+IL,Normal,40.52,-88.991
+IL,Peoria,40.752,-89.617
+IL,Rosemont,41.989,-87.872
+IL,Springfield,39.791,-89.645
+IN,Bloomington,39.164,-86.524
+IN,Evansville,37.988,-87.535
+IN,Fort Wayne,41.089,-85.144
+IN,Indianapolis,39.777,-86.146
+IN,Muncie,40.199,-85.395
+IN,South Bend,41.677,-86.269
+IN,Terre Haute,39.464,-87.376
+IN,Valparaiso,41.48,-87.052
+IN,West Lafayette,40.444,-86.924
+Ireland,Dublin,53.3,-6.3
+Italy,Rome,41.9,12.5
+Jamaica,Montego Bay,18.47,-77.9
+KS,Lawrence,38.96,-95.263
+KS,Manhattan,39.188,-96.606
+KS,Wichita,37.691,-97.346
+KY,Berea,37.589,-84.295
+KY,Bowling Green,36.976,-86.436
+KY,Fort Campbell,36.677,-87.736
+KY,Georgetown,38.26,-84.535
+KY,Highland Heights,39.036,-84.457
+KY,Lexington,38.04,-84.5
+KY,Louisville,38.225,-85.741
+KY,Morehead,38.19,-83.449
+KY,Murray,36.614,-88.322
+KY,Richmond,37.729,-84.299
+LA,Alexandria,31.293,-92.47
+LA,Baton Rouge,30.44,-91.133
+LA,Bossier City,32.524,-93.655
+LA,Grambling,32.526,-92.708
+LA,Hammond,30.506,-90.456
+LA,Lafayette,30.206,-92.028
+LA,Lake Charles,30.199,-93.211
+LA,Monroe,32.519,-92.077
+LA,Natchitoches,31.735,-93.101
+LA,New Orleans,30.053,-89.935
+LA,Ruston,32.533,-92.635
+LA,Shreveport,32.467,-93.792
+LA,Thibodaux,29.795,-90.815
+LA,Westwego,29.905,-90.144
+MA,Amherst,42.364,-72.507
+MA,Boston,42.339,-71.018
+MA,Cambridge,42.376,-71.119
+MA,Chestnut Hill,42.33,-71.17
+MA,Lowell,42.639,-71.321
+MA,North Andover,42.674,-71.091
+MA,South Easton,42.05,-71.09
+MA,Springfield,42.115,-72.54
+MA,Worcester,42.269,-71.808
+MD,Annapolis,38.972,-76.505
+MD,Baltimore,39.3,-76.61
+MD,College Park,38.996,-76.936
+MD,Emmitsburg,39.705,-77.321
+MD,Princess Anne,38.205,-75.696
+MD,Towson,39.394,-76.618
+ME,Bangor,44.83,-68.789
+ME,Orono,44.878,-68.688
+ME,Portland,43.633,-70.185
+MI,Ann Arbor,42.276,-83.731
+MI,Auburn Hills,42.675,-83.244
+MI,Detroit,42.383,-83.102
+MI,East Lansing,42.749,-84.482
+MI,Grand Rapids,42.961,-85.656
+MI,Kalamazoo,42.275,-85.589
+MI,Midland,43.625,-84.232
+MI,Mount Pleasant,43.597,-84.776
+MI,Rochester,42.687,-83.12
+MI,Ypsilanti,42.244,-83.621
+MN,Minneapolis,44.963,-93.268
+MN,Saint Paul,44.949,-93.104
+MO,Cape Girardeau,37.309,-89.558
+MO,Columbia,38.947,-92.326
+MO,Kansas City,39.122,-94.555
+MO,Saint Charles,38.796,-90.515
+MO,Springfield,37.194,-93.293
+MO,St. Louis,38.636,-90.245
+MS,Biloxi,30.427,-88.936
+MS,Clarksdale,34.194,-90.569
+MS,Greenwood,33.512,-90.199
+MS,Hattiesburg,31.307,-89.317
+MS,Itta Bena,33.501,-90.324
+MS,Jackson,32.316,-90.213
+MS,Lorman,31.88,-91.14
+MS,Oxford,34.351,-89.537
+MS,Southaven,34.951,-89.978
+MS,Starkville,33.463,-88.828
+MS,Tupelo,34.271,-88.732
+MT,Billings,45.789,-108.552
+MT,Bozeman,45.683,-111.054
+MT,Missoula,46.874,-114.026
+Mexico,Cancun,21.1,-86.9
+Mexico,Puerto Vallarta,21.1,-86.9
+NB,Moncton,46.09,-64.77
+NC,Asheville,35.571,-82.553
+NC,Boiling Springs,35.252,-81.664
+NC,Boone,36.214,-81.665
+NC,Buies Creek,35.408,-78.743
+NC,Chapel Hill,35.928,-79.041
+NC,Charlotte,35.209,-80.831
+NC,Cullowhee,35.31,-83.182
+NC,Davidson,35.481,-80.821
+NC,Durham,35.978,-78.899
+NC,Elizabeth City,36.294,-76.238
+NC,Elon,36.102,-79.509
+NC,Greensboro,36.095,-79.824
+NC,Greenville,35.596,-77.375
+NC,Hickory,35.74,-81.322
+NC,High Point,35.991,-79.993
+NC,Raleigh,35.832,-78.641
+NC,Wilmington,34.209,-77.886
+NC,Winston-Salem,36.103,-80.261
+ND,Fargo,46.865,-96.829
+ND,Grand Forks,47.92,-97.087
+NE,Lincoln,40.809,-96.678
+NE,Omaha,41.263,-96.053
+NH,Durham,43.143,-70.925
+NH,Hanover,43.712,-72.273
+NJ,Atlantic City,39.377,-74.451
+NJ,East Rutherford,40.817,-74.085
+NJ,Glassboro,39.7,-75.111
+NJ,Hackensack,40.889,-74.046
+NJ,Jersey City,40.711,-74.065
+NJ,Lawrenceville,40.303,-74.739
+NJ,Newark,40.724,-74.173
+NJ,Piscataway,40.546,-74.461
+NJ,Princeton,40.358,-74.667
+NJ,South Orange,40.749,-74.262
+NJ,Teaneck,40.89,-74.011
+NJ,Trenton,40.224,-74.764
+NJ,Union,40.767,-74.032
+NJ,West Long Branch,40.288,-74.02
+NM,Albuquerque,35.105,-106.647
+NM,Hobbs,32.729,-103.161
+NM,Las Cruces,32.326,-106.79
+NM,Rio Rancho,35.285,-106.699
+NV,Henderson,36.009,-115.027
+NV,Las Vegas,36.233,-115.264
+NV,Reno,39.549,-119.85
+NV,Stateline,38.969,-119.945
+NY,Albany,42.666,-73.798
+NY,Binghamton,42.101,-75.909
+NY,Bronx,40.85,-73.87
+NY,Brooklyn,40.65,-73.95
+NY,Buffalo,42.892,-78.86
+NY,Elmont,40.699,-73.706
+NY,Glens Falls,43.311,-73.645
+NY,Hamilton,42.828,-75.553
+NY,Hempstead,40.704,-73.619
+NY,Ithaca,42.444,-76.503
+NY,New Rochelle,40.923,-73.779
+NY,New York,40.663,-73.939
+NY,Niagara Falls,43.093,-79.015
+NY,Poughkeepsie,41.695,-73.92
+NY,Queens,40.72,-73.8
+NY,Riverdale,40.89,-73.9
+NY,Rochester,43.17,-77.617
+NY,Saint Bonaventure,42.079,-78.474
+NY,Staten Island,40.58,-74.15
+NY,Stony Brook,40.908,-73.127
+NY,Syracuse,43.041,-76.144
+NY,Uniondale,40.718,-73.595
+NY,West Point,41.361,-74.02
+Northern Ireland,Belfast,54.6,-5.9
+OH,Akron,41.08,-81.521
+OH,Athens,39.326,-82.1
+OH,Bowling Green,41.378,-83.65
+OH,Cincinnati,39.14,-84.506
+OH,Cleveland,41.478,-81.679
+OH,Columbus,39.984,-82.985
+OH,Dayton,39.785,-84.2
+OH,Kent,41.148,-81.362
+OH,Oxford,39.506,-84.744
+OH,Toledo,41.664,-83.582
+OH,Xenia,39.683,-83.941
+OH,Youngstown,41.099,-80.646
+OK,Norman,35.241,-97.345
+OK,Oklahoma City,35.467,-97.514
+OK,Stillwater,36.131,-97.074
+OK,Tulsa,36.128,-95.902
+ON,Toronto,43.65,-79.38
+OR,Corvallis,44.57,-123.278
+OR,Eugene,44.057,-123.119
+OR,Portland,45.537,-122.65
+PA,Allentown,40.594,-75.478
+PA,Bethlehem,40.626,-75.368
+PA,Dallas,41.332,-75.973
+PA,Easton,40.686,-75.219
+PA,Erie,42.117,-80.074
+PA,Hershey,40.28,-76.644
+PA,Johnstown,40.326,-78.919
+PA,Lewisburg,40.964,-76.89
+PA,Loretto,40.508,-78.635
+PA,Moon Township,40.51,-80.208
+PA,Philadelphia,40.009,-75.133
+PA,Pittsburgh,40.44,-79.976
+PA,Reading,40.339,-75.926
+PA,Rosemont,40.031,-75.327
+PA,University Park,40.8,-77.86
+PA,Villanova,40.041,-75.341
+PA,Wilkes Barre Township,41.234,-75.86
+PQ,Laval,45.61,-73.71
+Puerto Rico,Aguadilla,18.4,-66.1
+Puerto Rico,Bayamon,18.4,-66.1
+Puerto Rico,San Juan,18.4,-66.1
+RI,Kingston,41.473,-71.524
+RI,Providence,41.823,-71.419
+RI,Smithfield,41.901,-71.529
+SC,Charleston,32.828,-79.973
+SC,Clemson,34.684,-82.811
+SC,Clinton,34.474,-81.861
+SC,Columbia,34.041,-80.906
+SC,Conway,33.842,-79.046
+SC,Greenview,34.07,-81.02
+SC,Greenville,34.837,-82.363
+SC,Myrtle Beach,33.71,-78.886
+SC,North Charleston,32.918,-80.065
+SC,Orangeburg,33.494,-80.867
+SC,Rock Hill,34.938,-81.019
+SC,Spartanburg,34.946,-81.926
+SD,Brookings,44.303,-96.787
+SD,Rapid City,44.071,-103.218
+SD,Sioux Falls,43.541,-96.732
+SD,Vermillion,42.781,-96.925
+TN,Chattanooga,35.066,-85.248
+TN,Clarksville,36.566,-87.345
+TN,Cookeville,36.147,-85.513
+TN,Johnson City,36.342,-82.381
+TN,Knoxville,35.971,-83.949
+TN,Martin,36.338,-88.851
+TN,Memphis,35.109,-89.967
+TN,Murfreesboro,35.854,-86.421
+TN,Nashville,36.16,-86.78
+TX,Abilene,32.455,-99.738
+TX,Arlington,32.701,-97.125
+TX,Austin,30.299,-97.754
+TX,Beaumont,30.085,-94.145
+TX,Cedar Hill,32.584,-96.959
+TX,Cedar Park,30.51,-97.819
+TX,College Station,30.585,-96.296
+TX,Commerce,33.241,-95.899
+TX,Corpus Christi,27.754,-97.173
+TX,Dallas,32.793,-96.767
+TX,Denton,33.217,-97.141
+TX,Edinburg,26.321,-98.163
+TX,El Paso,31.848,-106.431
+TX,Fort Bliss,31.84,-106.375
+TX,Fort Hood,31.137,-97.785
+TX,Fort Worth,32.782,-97.349
+TX,Frisco,33.155,-96.823
+TX,Garland,32.91,-96.63
+TX,Georgetown,30.668,-97.699
+TX,Houston,29.786,-95.389
+TX,Huntsville,30.701,-95.555
+TX,Katy,29.791,-95.841
+TX,Lubbock,33.562,-101.889
+TX,Midland,32.025,-102.113
+TX,Nacogdoches,31.612,-94.652
+TX,Prairie View,30.083,-95.977
+TX,San Angelo,31.441,-100.45
+TX,San Antonio,29.463,-98.525
+TX,San Marcos,29.872,-97.936
+TX,South Padre Island,26.12,-97.171
+TX,Stephenville,32.215,-98.22
+TX,Waco,31.558,-97.19
+UT,Cedar City,37.684,-113.095
+UT,Logan,41.74,-111.842
+UT,Ogden,41.228,-111.968
+UT,Orem,40.298,-111.699
+UT,Provo,40.245,-111.645
+UT,Salt Lake City,40.777,-111.931
+UT,St. George,37.077,-113.577
+VA,Blacksburg,37.231,-80.427
+VA,Charlottesville,38.038,-78.485
+VA,Fairfax,38.853,-77.299
+VA,Farmville,37.296,-78.4
+VA,Hampton,37.048,-76.297
+VA,Harrisonburg,38.436,-78.873
+VA,Lexington,37.782,-79.444
+VA,Lynchburg,37.399,-79.195
+VA,Norfolk,36.923,-76.245
+VA,Radford,37.12,-80.559
+VA,Richmond,37.531,-77.476
+VA,Williamsburg,37.269,-76.708
+VT,Burlington,44.492,-73.239
+Virgin Islands,Charlotte Amalie,18.34,-64.9
+Virgin Islands,Saint Thomas,18.34,-64.9
+Virgin Islands,St. Thomas,18.34,-64.9
+WA,Cheney,47.491,-117.582
+WA,Everett,47.965,-122.19
+WA,Kennewick,46.198,-119.176
+WA,Kent,47.388,-122.213
+WA,Pullman,46.733,-117.168
+WA,Seattle,47.619,-122.352
+WA,Spokane,47.667,-117.433
+WI,Ashwaubenon,44.479,-88.087
+WI,Green Bay,44.522,-87.987
+WI,Madison,43.088,-89.43
+WI,Milwaukee,43.063,-87.967
+WV,Charleston,38.349,-81.632
+WV,Huntington,38.411,-82.435
+WV,Morgantown,39.637,-79.947
+WV,White Sulphur Springs,37.799,-80.301
+WY,Laramie,41.306,-105.609

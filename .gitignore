@@ -4,5 +4,8 @@ dist
 *.tsbuildinfo
 __pycache__/
 
+.venv/
+/hoops-data/
+
 # Torvik player stats, refreshed at deploy
 /public/data/players.json

@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>HoopsDB · Sports research</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      color-scheme: dark;
+      --ink: #f5f3ed;
+      --muted: #a8afb7;
+      --line: #333840;
+      --accent: #ffad76;
+      --panel: #1c2025;
+    }
+    body {
+      margin: 0 auto;
+      padding: 0 5vw 40px;
+      max-width: 1320px;
+      background: #121518;
+      color: var(--ink);
+      font:
+        15px/1.5 system-ui,
+        sans-serif;
+    }
+    header,
+    .row,
+    form,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    header {
+      padding: 24px 0;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 32px;
+    }
+    .brand {
+      font-size: 21px;
+      font-weight: 750;
+      letter-spacing: -0.7px;
+    }
+    .brand b,
+    a,
+    summary {
+      color: var(--accent);
+    }
+    small,
+    footer,
+    p {
+      color: var(--muted);
+    }
+    h1,
+    h2 {
+      line-height: 1.15;
+      letter-spacing: -0.04em;
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(29px, 4.5vw, 48px);
+      margin-bottom: 20px;
+    }
+    h2 {
+      font-size: 23px;
+    }
+    form {
+      padding: 7px;
+      border-radius: 14px;
+      background: var(--panel);
+      border: 1px solid #505760;
+    }
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 8px 12px;
+      color: inherit;
+      font: inherit;
+      font-size: 17px;
+      border: none;
+      background: transparent;
+    }
+    button {
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      padding: 7px 12px;
+      cursor: pointer;
+    }
+    button:hover,
+    button:focus-visible {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    form button {
+      background: var(--accent);
+      font-weight: 700;
+      padding: 12px 23px;
+      color: #1b1815;
+    }
+    form button:hover,
+    form button:focus-visible {
+      color: #1b1815;
+      background: #ffc5a0;
+    }
+    #examples {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin: 14px 0 32px;
+      font-size: 13px;
+    }
+    #stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 0 0 24px;
+      gap: 15px;
+    }
+    #stats strong {
+      font-size: clamp(18px, 2.5vw, 26px);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.035em;
+      display: block;
+    }
+    #stats small,
+    th {
+      font-size: 11px;
+      letter-spacing: 0.075em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    section {
+      border-top: 1px solid var(--line);
+      padding-top: 25px;
+    }
+    .scroll {
+      overflow: auto;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      max-height: 64vh;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      white-space: nowrap;
+      font-size: 14px;
+      font-variant-numeric: tabular-nums;
+    }
+    td,
+    th {
+      padding: 11px 14px;
+      text-align: right;
+      border-bottom: 1px solid var(--line);
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: var(--panel);
+    }
+    .left,
+    td:first-child,
+    th:first-child {
+      text-align: left;
+    }
+    td:first-child {
+      font-weight: 600;
+    }
+    tr:hover {
+      background: #ffffff07;
+    }
+    td button {
+      font-size: 13px;
+      color: var(--accent);
+      padding: 4px 8px;
+    }
+    details {
+      margin: 20px 0 30px;
+    }
+    summary {
+      cursor: pointer;
+    }
+    pre {
+      overflow: auto;
+      background: var(--panel);
+      padding: 16px;
+    }
+    footer {
+      border-top: 1px solid var(--line);
+      padding-top: 20px;
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+    dialog {
+      color: inherit;
+      background: #15181b;
+      width: min(92vw, 800px);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px;
+    }
+    dialog::backdrop {
+      background: #000a;
+    }
+    dialog .scroll {
+      max-height: 42vh;
+    }
+    dialog td:last-child {
+      white-space: normal;
+      min-width: 200px;
+      text-align: left;
+    }
+    svg {
+      width: 100%;
+      height: 130px;
+      background: #1c2025;
+      border-radius: 8px;
+    }
+    #error {
+      color: #ff9e93;
+    }
+    @media (max-width: 650px) {
+      #stats {
+        grid-template-columns: 1fr 1fr;
+      }
+      header {
+        align-items: start;
+      }
+      header small {
+        text-align: right;
+      }
+      form {
+        gap: 4px;
+      }
+      input {
+        font-size: 16px;
+        padding: 8px 3px;
+      }
+      form button {
+        padding: 10px;
+      }
+      td,
+      th {
+        padding: 9px;
+      }
+      #examples {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+      }
+      #examples button {
+        white-space: nowrap;
+      }
+      .row {
+        align-items: start;
+      }
+      dialog {
+        padding: 14px;
+      }
+    }
+  </style>
+  <header>
+    <div class="brand">Hoops<b>DB</b></div>
+    <a href="/ratings">Team ratings ↗</a>
+    <small id="asof">Local research archive</small>
+  </header>
+  <main>
+    <div id="stats"></div>
+    <h1>Ask the archive</h1>
+    <form>
+      <input
+        id="q"
+        aria-label="Sports question"
+        maxlength="240"
+        required
+        placeholder="Biggest comebacks in 2026"
+      /><button>Run ↗</button>
+    </form>
+    <div id="examples"></div>
+    <p id="error" role="alert"></p>
+    <section id="results" hidden>
+      <div class="row">
+        <h2 id="title" aria-live="polite"></h2>
+        <button id="export">CSV ↓</button>
+      </div>
+      <p id="note"></p>
+      <div id="table"></div>
+      <details>
+        <summary>Inspect query</summary>
+        <pre id="sql"></pre>
+      </details>
+    </section>
+  </main>
+  <footer>
+    <span
+      >Data:
+      <a href="https://github.com/sportsdataverse/sportsdataverse-data/releases">SportsDataverse</a>
+      (sportsdataverse.org), CC BY 4.0 · ESPN ·
+      <a href="https://github.com/nflverse/nflverse-data/releases/tag/schedules">nflverse</a></span
+    ><span>Local analysis · Basketball seasons use ending years</span>
+  </footer>
+  <dialog>
+    <div class="row">
+      <h2 id="gameTitle"></h2>
+      <button id="close">Close</button>
+    </div>
+    <p id="gameNote"></p>
+    <div id="flow"></div>
+    <div id="scoring"></div>
+  </dialog>
+  <script>
+    const $ = (s) => document.querySelector(s)
+    const el = (tag, value) => {
+      const n = document.createElement(tag)
+      n.textContent = value
+      return n
+    }
+    let report,
+      request = 0
+    async function get(url) {
+      const res = await fetch(url),
+        data = await res.json()
+      if (!res.ok) throw Error(data.error || 'The server could not answer this question.')
+      return data
+    }
+    function table(container, columns, rows) {
+      const grid = el('table', ''),
+        head = grid.createTHead().insertRow(),
+        body = grid.createTBody()
+      const text = ['team', 'opponent', 'player', 'lineup', 'game_date', 'description']
+      for (const c of columns) {
+        const th = el('th', c === 'game_id' ? 'Game' : c.replaceAll('_', ' '))
+        if (text.includes(c)) th.className = 'left'
+        head.append(th)
+      }
+      for (const row of rows) {
+        const tr = body.insertRow()
+        row.forEach((v, i) => {
+          const td = tr.insertCell(),
+            c = columns[i]
+          if (text.includes(c)) td.className = 'left'
+          if (c === 'game_id') {
+            const button = el('button', 'Game ↗')
+            button.onclick = () => showGame(v)
+            td.append(button)
+          } else td.textContent = v ?? '—'
+        })
+      }
+      container.className = 'scroll'
+      container.replaceChildren(grid)
+      container.scrollTop = container.scrollLeft = 0
+    }
+    async function run(q) {
+      const id = ++request
+      $('#q').value = q
+      $('#error').textContent = ''
+      $('#results').hidden = true
+      $('form button').textContent = 'Running…'
+      try {
+        const data = await get('/api/ask?q=' + encodeURIComponent(q))
+        if (id !== request) return
+        report = data
+        history.replaceState(null, '', '?q=' + encodeURIComponent(q))
+        $('#title').textContent = data.title
+        $('#note').textContent =
+          data.note +
+          (!data.rows.length ? ' No matching rows. Check data coverage or try another season.' : '')
+        if (data.columns.includes('team_games')) {
+          for (const outcome of ['wins', 'losses']) {
+            if (!data.rows[0][data.columns.indexOf(outcome)]) continue
+            const button = el('button', 'Show ' + outcome)
+            button.onclick = () => run(data.title.replace('Win rate', 'Show ' + outcome))
+            $('#note').append(' ', button)
+          }
+        }
+        $('#sql').textContent = data.sql + '\n\nParameters ' + JSON.stringify(data.parameters)
+        table($('#table'), data.columns, data.rows)
+        $('#results').hidden = false
+      } catch (e) {
+        if (id === request) $('#error').textContent = e.message
+      } finally {
+        if (id === request) $('form button').textContent = 'Run ↗'
+      }
+    }
+    async function showGame(id) {
+      const modal = $('dialog')
+      $('#gameTitle').textContent = 'Loading game…'
+      $('#gameNote').textContent = ''
+      $('#flow').replaceChildren()
+      $('#scoring').replaceChildren()
+      modal.showModal()
+      try {
+        const g = await get('/api/game?id=' + id)
+        $('#gameTitle').textContent = g.title
+        $('#gameNote').textContent = g.date + ' · ' + g.status + ' · '
+        const link = el('a', 'ESPN game')
+        link.href = 'https://www.espn.com/mens-college-basketball/game/_/gameId/' + id
+        link.target = '_blank'
+        $('#gameNote').append(link)
+        if (!g.points.length) return
+        const ns = 'http://www.w3.org/2000/svg',
+          svg = document.createElementNS(ns, 'svg')
+        svg.setAttribute('viewBox', '0 0 660 130')
+        const last = Math.max(2, ...g.points.map((p) => p[0])),
+          length = 2400 + 300 * (last - 2)
+        const max = Math.max(1, ...g.points.map((p) => Math.abs(p[2] - p[3])))
+        let d = 'M 0 65'
+        for (const [period, clock, away, home] of g.points) {
+          const [m, s] = String(clock).split(':').map(Number)
+          const time = (period <= 2 ? period * 1200 : 2400 + (period - 2) * 300) - 60 * m - s
+          if (Number.isFinite(time))
+            d += ' H ' + (660 * time) / length + ' V ' + (65 - (55 * (away - home)) / max)
+        }
+        for (const [path, color] of [
+          ['M0 65H660', '#697079'],
+          [d + ' H660', '#ffad76'],
+        ]) {
+          const node = document.createElementNS(ns, 'path')
+          node.setAttribute('d', path)
+          node.setAttribute('stroke', color)
+          node.setAttribute('fill', 'none')
+          node.setAttribute('stroke-width', '2')
+          svg.append(node)
+        }
+        $('#flow').append(
+          el('small', g.away + ' above · ' + g.home + ' below · Largest margin ' + max),
+          svg,
+        )
+        table($('#scoring'), ['Period', 'Clock', g.away, g.home, 'description'], g.points)
+      } catch (e) {
+        $('#gameTitle').textContent = e.message
+      }
+    }
+    $('#close').onclick = () => $('dialog').close()
+    $('#export').onclick = () => {
+      const cell = (v) =>
+        '"' +
+        String(v ?? '')
+          .replace(/^[=+@-]/, (s) => (typeof v === 'string' ? "'" + s : s))
+          .replaceAll('"', '""') +
+        '"'
+      const csv = [report.columns, ...report.rows].map((row) => row.map(cell).join(',')).join('\r\n')
+      const a = el('a', '')
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
+      a.download = 'hoopsdb.csv'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+    }
+    $('form').onsubmit = (e) => {
+      e.preventDefault()
+      run($('#q').value)
+    }
+    get('/api/summary')
+      .then((s) => {
+        $('#asof').textContent = s.first + '–' + s.last + ' · Basketball through ' + s.through
+        for (const [label, n] of [
+          ['Finals', s.games],
+          ['Play events', s.plays],
+          ['Possessions', s.possessions],
+          ['Full rotations', s.rotations],
+        ]) {
+          const box = el('div', '')
+          box.append(el('strong', n.toLocaleString()), el('small', label))
+          $('#stats').append(box)
+        }
+        for (const q of s.examples) {
+          const b = el('button', q)
+          b.onclick = () => run(q)
+          $('#examples').append(b)
+        }
+        run(new URLSearchParams(location.search).get('q') || s.examples[0])
+      })
+      .catch((e) => ($('#error').textContent = e.message))
+  </script>
+</html>
