@@ -21,7 +21,16 @@ assert.deepEqual([rank('1', threes, 'defense'), rank('2', threes, 'defense')], [
 assert.equal(teamStat(feed, '3', threes, 'offense'), null)
 assert.equal(teamStat(feed, '1', threes, 'offense').of, 2, 'Teams without a value are not counted')
 assert.equal(teamStat(feed, '9', efg, 'offense'), null)
-assert.deepEqual([1, 100, 183, 250, 365].map((r) => rankTier({ rank: r, of: 365 })), ['elite', 'above', 'average', 'below', 'poor'])
+// Of 101 teams, rank r is the (101 - r)th percentile.
+assert.deepEqual([1, 15, 16, 40, 41, 61, 62, 86, 87, 101].map((r) => rankTier({ rank: r, of: 101 })),
+  ['elite', 'elite', 'above', 'above', 'average', 'average', 'below', 'below', 'poor', 'poor'])
+assert.deepEqual(Object.fromEntries(TEAM_STAT_GROUPS.flatMap((g) => g.stats).map((s) => [s.key, s.good])), {
+  efg: 'high', to: 'low', orb: 'high', ftr: 'high',
+  three: 'high', two: 'high', rim: 'high', mid: 'high', ft: 'high', blk: 'low', stl: 'low',
+  fast: 'high', half: 'high', second: 'high', offTo: 'high',
+  threeRate: undefined, rimRate: undefined, midRate: undefined, fastRate: undefined,
+  pts3: undefined, pts2: undefined, ptsFt: undefined, ast: undefined,
+}, 'Which way is good for an offense')
 for (const { key } of TEAM_STAT_GROUPS.flatMap((g) => g.stats)) assert.ok(python.includes(`"${key}": (`), `${key} is published`)
 assert.throws(() => parseTeamStats({}))
 console.log('Team stat ranks and directions validation passed.')

@@ -4,10 +4,13 @@ import json
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest import TestCase
+from unittest.mock import patch
 
 import numpy as np
 
+from . import daily
 from .daily import grade, not_started, projections, save_picks, season_of, torvik_pick
 from .due import FORMAT, due
 from .roster import Rosters
@@ -73,6 +76,28 @@ class DailyTests(TestCase):
         self.assertEqual(shown, {7: [1, 80, 70, 0.8], 9: fresh[9]})
         shown = projections(fresh, {7: SOON}, {"2026-12-23": log}, NOW)
         self.assertEqual(shown, {7: fresh[7]})
+
+    def test_a_team_stats_problem_never_blocks_the_picks(self):
+        forecast = SimpleNamespace(home=80, away=70, probability=0.8)
+        table = SimpleNamespace(predict=lambda *_: forecast)
+        played = SimpleNamespace(day="2026-12-22", id=1, hs=70, av=60)
+        season = SimpleNamespace(games=[played], fit=lambda _: table)
+        record = {"schools": {}, "schedule": [[7, "2026-12-23", 1, 2, False, 0]]}
+        with TemporaryDirectory() as folder, patch.multiple(
+            daily,
+            rate=lambda *_: (season, record, []),
+            tipoffs=lambda *_: {7: SOON},
+            team_rows=lambda *_: [],
+            results_in=lambda *_: True,
+        ), patch.object(daily, "team_stats", side_effect=RuntimeError()) as stats:
+            out = Path(folder)
+            (out / "stats.json").write_text("yesterday")
+            daily.publish(None, out, NOW, {})
+            stats.assert_called_once()
+            saved = json.loads((out / "forecasts/2026-12-23.json").read_text())
+            self.assertEqual(saved["7"]["picks"][0]["ours"], [80, 70, 0.8])
+            self.assertEqual(json.loads((out / "ratings.json").read_text())["projections"], [[7, 1, 80, 70, 0.8]])
+            self.assertEqual((out / "stats.json").read_text(), "yesterday")
 
     def test_both_models_are_graded_on_the_same_games(self):
         log = {}

@@ -60,7 +60,9 @@ with d1 as (
     from box t join box o on t.game = o.game and t.team <> o.team
 ), shots as (
     select game_id::bigint game, team_id::bigint team, is_made_shot::int made,
-           points_attempted points, shot_family family,
+           -- A few games give every shot 0 points, so fall back on the description.
+           case when points_attempted in (2, 3) then points_attempted
+                when text ilike '%three point%' then 3 else 2 end points, shot_family family,
            coalesce(possession_start_type in ('after_live_ball_turnover', 'after_def_rebound')
                     and seconds_into_possession <= {FAST_SECONDS}, false) fast,
            coalesce(is_second_chance_play, false) again,

@@ -27,7 +27,7 @@ function Cell({ stat, rated, span, format = (v) => v.toFixed(1) }: { stat: Ranke
 
 const Group = ({ name, unit }: { name: string; unit?: string }) => (
   <tr className="tstats-group">
-    <th colSpan={4} scope="colgroup">
+    <th colSpan={4} scope="rowgroup">
       {name}
       {unit && <small> · {unit}</small>}
     </th>
@@ -45,7 +45,7 @@ const Line = ({ label, average, children }: { label: string; average: string; ch
 /** What a team does and allows, ranked against the rest of D-I. */
 export function TeamStatSheet({ teamId, season, model }: { teamId: string; season: number; model?: ModelFeed }) {
   const { data, error, reload } = useResource('team-stats', teamStatsFeed)
-  if (error) return <Empty icon={<WifiSlash />} title="Couldn't Load" message="Check your connection and try again." action={{ label: 'Retry', onClick: reload }} />
+  if (error) return <Empty icon={<WifiSlash />} title="Stats Unavailable" message="Team stats can't be loaded right now. Try again in a few minutes." action={{ label: 'Retry', onClick: reload }} />
   if (!data) return <Spinner block />
   const line = data.teams.get(teamId)
   if (data.season !== season || !line) {
@@ -69,7 +69,7 @@ export function TeamStatSheet({ teamId, season, model }: { teamId: string; seaso
         <tbody>
           {team && national && (
             <>
-              <Line label="Adj. efficiency" average={national.off.toFixed(1)}>
+              <Line label="Adj. efficiency" average={national.efficiency.toFixed(1)}>
                 <Cell rated stat={rankIn(all.map((t) => t.off), team.off, 'high')} />
                 <Cell rated stat={rankIn(all.map((t) => t.def), team.def, 'low')} />
               </Line>
@@ -81,16 +81,18 @@ export function TeamStatSheet({ teamId, season, model }: { teamId: string; seaso
           <Line label="Schedule" average="0.0">
             <Cell span={2} format={signed} stat={rankIn([...data.teams.values()].map((t) => t.schedule), line.schedule, 'high')} />
           </Line>
-          {TEAM_STAT_GROUPS.map(({ name, unit, stats }) => [
-            <Group key={name} name={name} unit={unit} />,
-            ...stats.map((s) => (
+        </tbody>
+        {TEAM_STAT_GROUPS.map(({ name, unit, stats }) => (
+          <tbody key={name}>
+            <Group name={name} unit={unit} />
+            {stats.map((s) => (
               <Line key={s.key} label={s.label} average={data.average[data.keys.indexOf(s.key)]?.toFixed(1) ?? '–'}>
                 <Cell rated={!!s.good} stat={teamStat(data, teamId, s, 'offense')} />
                 <Cell rated={!!s.good} stat={teamStat(data, teamId, s, 'defense')} />
               </Line>
-            )),
-          ])}
-        </tbody>
+            ))}
+          </tbody>
+        ))}
       </table>
       <p className="tstats-note">
         Defense is what opponents do against them. The small number is the D-I rank: first is best in colored stats (orange is good, blue is poor) and highest in the

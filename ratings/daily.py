@@ -306,8 +306,13 @@ def publish(db, out, now, feed):
         ],
         "record": grade(logs, finals),
     }
-    save_stats(db, out, year, rows, summary)
     (out / "ratings.json").write_text(json.dumps(summary, separators=(",", ":")) + "\n")
+    # Extra: a problem here must never keep the ratings and picks from being published.
+    # The last stats.json stays up until the next good run.
+    try:
+        save_stats(db, out, year, rows, summary)
+    except Exception as error:
+        print(f"::warning::No team stats ({error!r})")
     print(
         f"Results through {through}{'' if ready else ', some still missing'}. "
         f"{len(slate)} games today, {added} picks saved. Record: {summary['record']}"
