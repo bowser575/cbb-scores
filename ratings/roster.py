@@ -25,6 +25,7 @@ LAST_SEASON = 0.6  # Weight of last season in current player production.
 LINEUP_MINUTES = 100  # Shrinks current player production toward average.
 RIDGE = 30.0
 SEASON_DECAY = 0.85
+KEEP = 7  # Seasons of players saved by freeze().
 FIRST = 2009  # First season with a rated predecessor to learn from.
 
 
@@ -69,7 +70,12 @@ def fit_ridge(x, y, weight):
         z.T @ (weight[:, None] * z) + RIDGE * np.eye(z.shape[1]),
         z.T @ (weight[:, None] * (y - mean)),
     )
-    return lambda q: (q - center) / spread @ coef + mean
+    return center, spread, coef, mean
+
+
+def apply_ridge(model, q):
+    center, spread, coef, mean = model
+    return (q - center) / spread @ coef + mean
 
 
 class Rosters:
@@ -85,6 +91,7 @@ class Rosters:
         self.targets = {}
         self.rows = {}
         self.year = None
+        self.models = {}  # season -> frozen stage models, see freeze()
         # Accumulated normal equations for the current-lineup correction.
         self.xx, self.xy = np.zeros((2, 2)), np.zeros(2)
 
@@ -221,26 +228,18 @@ class Rosters:
             raise ValueError("Start a new Rosters after a missing season.")
         keys, rows, lineup = self.features(year, schools)
         self.rows[year] = keys, rows
-        past = [y for y in self.rows if FIRST <= y < year and y in self.targets]
         self.lineup = keys, lineup
-        if not past or year not in self.players:
+        models = self.models.get(year) or self.stage_models(year)
+        if not models or year not in self.players:
             return None
         predicted = np.zeros((len(keys), 2))
         stages = np.searchsorted(STAGES, keys[:, 2], side="right") - 1
         for s in np.unique(stages):
-            x, y, w = [], [], []
-            for z in past:
-                k, r = self.rows[z]
-                pick = k[:, 2] == STAGES[s]
-                x.append(r[pick])
-                y.extend(self.targets[z].get(int(t), np.zeros(2)) for t in k[pick, 0])
-                w.extend([SEASON_DECAY ** (year - 1 - z)] * pick.sum())
-            used = slice(None) if s else slice(0, 15)
-            if not w:
-                predicted[stages == s] = 0
-                continue
-            model = fit_ridge(np.vstack(x)[:, used], np.array(y), np.array(w))
-            predicted[stages == s] = model(rows[stages == s][:, used])
+            if s in models:
+                used = slice(None) if s else slice(0, 15)
+                predicted[stages == s] = apply_ridge(
+                    models[s], rows[stages == s][:, used]
+                )
         self.predicted = predicted
         shift = lineup @ self.coefficients()
         start, updates = {}, []
@@ -251,6 +250,74 @@ class Rosters:
             else:
                 start[int(team)] = entry[:2]
         return start, sorted(updates)
+
+    def stage_models(self, year):
+        """{stage: how to turn features into a prior}, from earlier seasons only."""
+        past = [y for y in self.rows if FIRST <= y < year and y in self.targets]
+        models = {}
+        for s in range(len(STAGES)) if past else ():
+            x, y, w = [], [], []
+            for z in past:
+                k, r = self.rows[z]
+                pick = k[:, 2] == STAGES[s]
+                x.append(r[pick])
+                y.extend(self.targets[z].get(int(t), np.zeros(2)) for t in k[pick, 0])
+                w.extend([SEASON_DECAY ** (year - 1 - z)] * pick.sum())
+            used = slice(None) if s else slice(0, 15)
+            if w:
+                models[s] = fit_ridge(np.vstack(x)[:, used], np.array(y), np.array(w))
+        return models
+
+    def freeze(self, year):
+        """Everything needed to rate one coming season, as arrays. Players absent for
+        KEEP seasons are dropped and would count as newcomers."""
+        if self.year != year - 1:
+            raise ValueError("Absorb every season before this one first.")
+        recent = [self.players[y]["player"] for y in range(year - KEEP, year) if y in self.players]
+        who = sorted(set(np.concatenate(recent).tolist()) & self.history.keys())
+        frozen = {
+            "year": np.array(year),
+            "average": self.average,
+            "xx": self.xx,
+            "xy": self.xy,
+            "history_id": np.array(who),
+            "history": np.array([self.history[p] for p in who]),
+            "season_id": np.array(list(self.season)),
+            "season": np.array(list(self.season.values())),
+            "program_id": np.array(list(self.program)),
+            "program": np.array(list(self.program.values())),
+            "target_id": np.array(list(self.targets[year - 1])),
+            "target": np.array(list(self.targets[year - 1].values())),
+            "last": np.array(
+                [(t, p, m) for t, (ps, ms) in self.last.items() for p, m in zip(ps, ms)]
+            ),
+        }
+        for s, model in self.stage_models(year).items():
+            for name, value in zip(("center", "spread", "coef", "mean"), model):
+                frozen[f"model{s}_{name}"] = value
+        return frozen
+
+    @classmethod
+    def thaw(cls, frozen, players):
+        """Resume from freeze() with only the coming season's box scores."""
+        new, year = cls(players), int(frozen["year"])
+        new.year = year - 1
+        new.average, new.xx, new.xy = (frozen[k] for k in ("average", "xx", "xy"))
+        for name in ("history", "season", "program"):
+            rows = zip(frozen[name + "_id"].tolist(), frozen[name])
+            setattr(new, name, {i: v for i, v in rows})
+        new.targets[year - 1] = dict(zip(frozen["target_id"].tolist(), frozen["target"]))
+        rosters = defaultdict(lambda: ([], []))
+        for t, p, m in frozen["last"]:
+            rosters[int(t)][0].append(int(p))
+            rosters[int(t)][1].append(m)
+        new.last = {t: (p, np.array(m)) for t, (p, m) in rosters.items()}
+        new.models[year] = {
+            s: tuple(frozen[f"model{s}_{k}"] for k in ("center", "spread", "coef", "mean"))
+            for s in range(len(STAGES))
+            if f"model{s}_coef" in frozen
+        }
+        return new
 
     def coefficients(self):
         if not self.xx.any():

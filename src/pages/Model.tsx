@@ -1,0 +1,150 @@
+import { ChevronUpDown } from '../components/icons'
+import { Empty, Menu, Row, Section, Segmented, TeamLogo } from '../components/ui'
+import { teamsById } from '../lib/directory'
+import { useStored } from '../lib/hooks'
+import { favorite, type ModelFeed, type ModelGame, type ModelRecord } from '../lib/model'
+import { formatChance } from '../lib/torvik'
+
+/** Noon keeps the date the same in every time zone. */
+const dayLabel = (day: string, long = true) =>
+  new Date(`${day}T12:00:00`).toLocaleDateString(undefined, long ? { weekday: 'long', month: 'long', day: 'numeric' } : { month: 'short', day: 'numeric' })
+const nameOf = (id: string) => teamsById.get(id)?.name ?? id
+const signed = (v: number) => (v < 0 ? `−${Math.abs(v).toFixed(1)}` : `+${v.toFixed(1)}`)
+
+export function Model({ feed }: { feed: ModelFeed }) {
+  const [view, setView] = useStored<'ratings' | 'picks'>('model-view', 'ratings')
+  return (
+    <>
+      <div className="controls">
+        <Segmented
+          label="HoopsDB"
+          options={[
+            { value: 'ratings', label: 'Ratings' },
+            { value: 'picks', label: 'Picks' },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+      </div>
+      {view === 'picks' ? <Picks feed={feed} /> : <Ratings feed={feed} />}
+      <p className="torvik-credit">
+        Our own model, counting games through {dayLabel(feed.through)}. It uses no betting lines, polls or other sites’ ratings.
+        {view === 'picks' && (
+          <>
+            {' '}Torvik’s projections are from <a href="https://barttorvik.com" target="_blank" rel="noreferrer">barttorvik.com</a>, for comparison.
+          </>
+        )}{' '}
+        Updated {new Date(feed.updatedAt).toLocaleString()}.
+      </p>
+    </>
+  )
+}
+
+type Sort = 'net' | 'off' | 'def' | 'tempo'
+
+const SORTS: { value: Sort; label: string }[] = [
+  { value: 'net', label: 'Overall' },
+  { value: 'off', label: 'Adj. Offense' },
+  { value: 'def', label: 'Adj. Defense' },
+  { value: 'tempo', label: 'Tempo' },
+]
+
+function Ratings({ feed }: { feed: ModelFeed }) {
+  const [sort, setSort] = useStored<Sort>('model-sort', 'net')
+  const teams = [...feed.teams].sort((a, b) => (sort === 'net' ? a.rank - b.rank : sort === 'def' ? a.def - b.def : b[sort] - a[sort]))
+  return (
+    <>
+      <div className="controls trank-controls">
+        <Menu items={SORTS} value={sort} onChange={setSort} label="Sort" className="glass glass-pill">
+          {SORTS.find((s) => s.value === sort)?.label}
+          <ChevronUpDown className="updown" />
+        </Menu>
+        <span className="trank-hint">Points per 100 possessions vs. average D-I</span>
+      </div>
+      <Section plain>
+        <div className="row trank-row trank-head" aria-hidden>
+          <span className="rank-number">#</span>
+          <span className="trank-team">Team</span>
+          <span className="trank-num">Net</span>
+          <span className="trank-num">AdjO</span>
+          <span className="trank-num">AdjD</span>
+          <span className="trank-num trank-tempo">Tempo</span>
+        </div>
+        {teams.map((t) => (
+          <Row key={t.id} to={`/rankings/team/${t.id}`} state={{ back: 'HoopsDB' }} className="trank-row">
+            <span className="rank-number">{t.rank}</span>
+            <TeamLogo id={t.id} size={28} />
+            <span className="stack trank-team">
+              <span className="title">{nameOf(t.id)}</span>
+              <span className="subtitle">{t.wins}–{t.losses}</span>
+            </span>
+            <span className="trank-num">{signed(t.net)}</span>
+            <span className="trank-num">{t.off.toFixed(1)}</span>
+            <span className="trank-num">{t.def.toFixed(1)}</span>
+            <span className="trank-num trank-tempo">{t.tempo.toFixed(1)}</span>
+          </Row>
+        ))}
+      </Section>
+    </>
+  )
+}
+
+function Picks({ feed }: { feed: ModelFeed }) {
+  const days = [...new Set(feed.games.map((g) => g.day))].sort()
+  const tip = (g: ModelGame) => (g.tip ? Date.parse(g.tip) : Infinity)
+  return (
+    <>
+      <Tally record={feed.record} />
+      {days.length === 0 && <Empty title="No Games" message="Nothing is scheduled in the next few days." />}
+      {days.map((day) => (
+        <Section key={day} header={dayLabel(day)} plain>
+          {feed.games
+            .filter((g) => g.day === day)
+            .sort((a, b) => tip(a) - tip(b))
+            .map((g) => (
+              <Pick key={g.id} game={g} />
+            ))}
+        </Section>
+      ))}
+    </>
+  )
+}
+
+/** How the picks saved before tip-off have done against Torvik's. */
+function Tally({ record: { games, since, ours, torvik } }: { record: ModelRecord }) {
+  return (
+    <p className="model-tally">
+      {games && since && ours != null && torvik != null ? (
+        <>
+          Average miss since {dayLabel(since, false)}, {games} game{games === 1 ? '' : 's'}: <b>ours {ours.toFixed(2)}</b>, Torvik {torvik.toFixed(2)}. Lower is better.
+        </>
+      ) : (
+        'Picks are saved before tip-off and scored against Torvik’s once games finish.'
+      )}
+    </p>
+  )
+}
+
+function Pick({ game }: { game: ModelGame }) {
+  const ours = favorite(game, game.ours)
+  const theirs = game.torvik && favorite(game, game.torvik)
+  const time = game.tip ? new Date(game.tip).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : 'Time TBD'
+  return (
+    <Row to={`/rankings/game/${game.id}`} state={{ back: 'HoopsDB' }} className="model-pick">
+      <span className="stack">
+        <span className="title">
+          {nameOf(game.away)} {game.neutral ? 'vs.' : 'at'} {nameOf(game.home)}
+        </span>
+        <span className="subtitle">
+          {time}
+          {theirs && ` · Torvik: ${nameOf(theirs.id)} by ${theirs.by.toFixed(1)}`}
+        </span>
+      </span>
+      <TeamLogo id={ours.id} size={24} />
+      <span className="trank-num" aria-label={`${nameOf(ours.id)} by ${ours.by.toFixed(1)}, ${formatChance(ours.chance)} to win`}>
+        by {ours.by.toFixed(1)}
+        <small>{formatChance(ours.chance)}</small>
+      </span>
+    </Row>
+  )
+}

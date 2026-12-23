@@ -189,13 +189,18 @@ Better in 11 of 15 full seasons, worse in 2012, 2020, 2021 and 2026 by at most 0
 
 **A bug worth remembering.** The first production build fed each game's own possession count to the correction, because a local variable reused the name of the travel input. The clue was a gain far below the research result and a travel weight near zero. It was fixed before adoption, and no reported number uses it. `test_a_game_cannot_inform_its_own_forecast` now covers it.
 
+## Forward test (started December 23, 2026)
+
+Picks from the live model and Torvik are saved before tip-off to the `ratings-data` branch and scored on the same games. Read this record before claiming anything about the current season.
+
+First look, before the log began: the model was locked before December 22 results were available. On the 43 of that day's games with a saved Torvik projection, it missed by 6.51 and Torvik by 6.13. That is one standard error, too few games to mean much, and enough to erase the 0.003 lead in entry 8.
+
 ## Ideas not yet tried
 
 1. **Dated preseason rosters, transfers and recruiting ratings.** The biggest known gap. They need a source with real publication dates, or a snapshot saved each October from now on.
-2. **Forecasts saved before tipoff**, ours and Torvik's, with timestamps. The only clean test left.
-3. **Injury and availability news.** The model sees an absence only after a box score.
-4. **Shot location quality.** Full coordinates start in 2026, with 6–27% coverage from 2014 to 2025.
-5. **On/off player impact**, once enough seasons have lineups.
+2. **Injury and availability news.** The model sees an absence only after a box score.
+3. **Shot location quality.** Full coordinates start in 2026, with 6–27% coverage from 2014 to 2025.
+4. **On/off player impact**, once enough seasons have lineups.
 
 ## Reproduce
 

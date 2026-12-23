@@ -119,17 +119,19 @@ def load_games(db):
         season["counts"] = style.align(season["games"], counts)
     venues, hosted = travel.load_places(db)
     for year, season in seasons.items():
-        homes = travel.bases(season["schools"], year, hosted)
-        season["bases"] = homes
-        season["trips"] = [
-            travel.trip(homes.get(g.home), homes.get(g.away), venues.get(g.id))
-            for g in season["games"]
-        ]
-        for row in season["schedule"]:
-            row.append(
-                travel.trip(homes.get(row[2]), homes.get(row[3]), venues.get(row[0]))
-            )
+        locate(season, travel.bases(season["schools"], year, hosted), venues)
     return {k: v for k, v in seasons.items() if v["games"]}
+
+
+def locate(season, homes, venues):
+    """Record each team's base and each game's extra travel."""
+    season["bases"] = homes
+    season["trips"] = [
+        travel.trip(homes.get(g.home), homes.get(g.away), venues.get(g.id))
+        for g in season["games"]
+    ]
+    for row in season["schedule"]:
+        row[5:] = [travel.trip(homes.get(row[2]), homes.get(row[3]), venues.get(row[0]))]
 
 
 def torvik_snapshot(path):
@@ -222,9 +224,10 @@ def performance(record, shrinkage=RESULTS_ONLY.regression):
     }
 
 
-def walk(data, players=None, settings=DEFAULTS):
+def walk(data, players=None, settings=DEFAULTS, keep=None):
     """Yield (year, warmup, season, forecasts) in order. Each season is replayed
-    before anything about it can reach the roster model."""
+    before anything about it can reach the roster model. A dict passed as keep ends
+    up holding what the next season would start from."""
     last = None
     for year, record in sorted(data.items()):
         warmup = last != year - 1
@@ -258,6 +261,8 @@ def walk(data, players=None, settings=DEFAULTS):
             rosters.learn(year, season, season.plain, performance(record, settings.target))
         yield year, warmup, season, forecasts
         prior, base, last = next_prior, next_base, year
+        if keep is not None:
+            keep.update(year=year, prior=prior, base=base, rosters=rosters, blend=blend)
 
 
 def score(outcomes):

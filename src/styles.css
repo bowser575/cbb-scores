@@ -1728,6 +1728,10 @@ button.glass:active, a.glass:active { background: var(--highlight); }
 .trank-num small.over { color: var(--red); font-weight: 700; }
 .trank-num small.under { color: var(--green-text); font-weight: 700; }
 .trank-nr { color: var(--label-3); }
+.model-tally { margin: 14px 0; color: var(--label-2); font-size: 13px; line-height: 1.5; }
+.model-pick { gap: 10px; }
+.model-pick .stack { flex: 1; min-width: 0; }
+.model-pick .trank-num { width: 58px; font-variant-numeric: tabular-nums; }
 .trank-head, .standings-head { min-height: 34px; padding-top: 6px; padding-bottom: 6px; color: var(--label-2); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
 .trank-head .rank-number, .standings-head .rank-number { font-size: 11px; }
 .trank-head .trank-team, .standings-head .standings-team { margin-left: 36px; }

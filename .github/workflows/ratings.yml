@@ -1,0 +1,64 @@
+name: Update ratings
+
+on:
+  schedule:
+    # GitHub starts these hours late and skips many, so ask often. ratings/due.py stops all but
+    # about two a day: once last night's box scores are in (they arrive around 13:10 UTC), and
+    # again after 3pm Eastern. 12:07 to 21:47 UTC is 7:07am to 4:47pm EST, November to April.
+    - cron: '7,27,47 12-21 * 1-4,11,12 *'
+  workflow_dispatch:
+  # On other branches, a full run that publishes nothing.
+  push:
+    branches-ignore: [main, ratings-data]
+    paths: ['ratings/**', '.github/workflows/ratings.yml']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ratings-${{ github.ref }}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      # Published files and the pick log live on their own branch, so that every save has a public time.
+      - name: Open the data branch
+        run: |
+          if git ls-remote --exit-code origin refs/heads/ratings-data; then
+            git fetch --depth 1 origin ratings-data
+            git worktree add -B ratings-data out FETCH_HEAD
+          else
+            git worktree add --orphan -b ratings-data out
+          fi
+      - id: check
+        shell: bash # Fail if the check itself fails, not just tee.
+        run: python3 -m ratings.due out | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.due == 'true'
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: ratings/requirements.txt
+      - run: pip install -r ratings/requirements.txt
+        if: steps.check.outputs.due == 'true'
+      - run: python -m unittest ratings.test_daily ratings.test_ratings ratings.test_style ratings.test_travel
+        if: steps.check.outputs.due == 'true'
+      - name: Update ratings and save picks
+        if: steps.check.outputs.due == 'true'
+        run: python -m ratings.daily run --out out
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Publish
+        if: steps.check.outputs.due == 'true' && github.ref == 'refs/heads/main'
+        working-directory: out
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Ratings and picks, $(date -u +'%Y-%m-%d %H:%M') UTC"
+            git push origin ratings-data
+          fi

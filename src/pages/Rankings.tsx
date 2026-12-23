@@ -6,13 +6,16 @@ import { teamsById } from '../lib/directory'
 import { polls, type Poll, type RankedTeam } from '../lib/espn'
 import { longDate } from '../lib/format'
 import { useResource, useStored } from '../lib/hooks'
+import { modelFeed } from '../lib/model'
 import { torvikPredictions, type Rating, type TorvikFeed } from '../lib/torvik'
 import { Leaders } from './Leaders'
+import { Model } from './Model'
 
 const POLLS = [
   { value: 'ap', label: 'AP Top 25' },
   { value: 'usa', label: 'Coaches Poll' },
   { value: 'trank', label: 'T-Rank' },
+  { value: 'model', label: 'HoopsDB' },
 ]
 
 export function RankingsPage() {
@@ -38,9 +41,12 @@ function TeamRankings({ switcher }: { switcher: ReactNode }) {
   const { data, error, reload } = useResource('polls', polls)
   const trank = pollType === 'trank'
   const torvik = useResource(trank ? 'torvik' : null, torvikPredictions)
-  const poll = trank ? undefined : (data?.find((p) => p.type === pollType) ?? data?.[0])
+  const ownModel = pollType === 'model'
+  const model = useResource(ownModel ? 'model' : null, modelFeed)
+  const poll = trank || ownModel ? undefined : (data?.find((p) => p.type === pollType) ?? data?.[0])
   const label = POLLS.find((p) => p.value === pollType)?.label ?? 'AP Top 25'
-  const updated = trank ? (torvik.data ? new Date(torvik.data.updatedAt) : null) : (poll?.date ?? null)
+  const fetched = trank ? torvik.data : ownModel ? model.data : undefined
+  const updated = fetched ? new Date(fetched.updatedAt) : (poll?.date ?? null)
 
   return (
     <Page
@@ -49,13 +55,21 @@ function TeamRankings({ switcher }: { switcher: ReactNode }) {
       large
       trailing={
         <Menu items={POLLS} value={pollType} onChange={setPollType} label="Poll" className="glass glass-pill">
-          {pollType === 'ap' ? 'AP' : trank ? 'T-Rank' : 'Coaches'}
+          {pollType === 'ap' ? 'AP' : trank ? 'T-Rank' : ownModel ? 'HoopsDB' : 'Coaches'}
           <ChevronUpDown className="updown" />
         </Menu>
       }
     >
       {switcher}
-      {trank ? (
+      {ownModel ? (
+        model.data ? (
+          <Model feed={model.data} />
+        ) : model.error ? (
+          <Empty icon={<WifiSlash />} title="Couldn't Load Ratings" message="Check your connection and try again." action={{ label: 'Retry', onClick: model.reload }} />
+        ) : (
+          <Spinner block />
+        )
+      ) : trank ? (
         torvik.data?.ratings && Object.keys(torvik.data.ratings).length ? (
           <TRank feed={torvik.data} ap={data?.find((p) => p.type === 'ap')} />
         ) : torvik.error ? (

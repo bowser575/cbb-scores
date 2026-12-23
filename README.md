@@ -75,8 +75,16 @@ src/
   styles.css         light/dark colors, responsive scoreboard and shared components
 ```
 
+## HoopsDB ratings and picks
+
+Rankings → HoopsDB shows our own [ratings model](ratings/RATINGS.md) and its picks for the next few days beside Torvik's. The **Update ratings** workflow keeps them current. It publishes `ratings.json` and one file of picks per day to the `ratings-data` branch, which the site reads directly, so updates need no deploy.
+
+It updates about twice a day from November to April: once last night's box scores are published, usually just after 8am Eastern, and again after 3pm. GitHub starts scheduled jobs hours late, so it is scheduled every 20 minutes and [ratings/due.py](ratings/due.py) stops the runs that aren't needed. Each update fetches Torvik's bulk file once.
+
+A pick is saved only if the game hasn't started, and saved picks are never changed. The branch's commit times show when each was made. Both models are scored on the last picks saved before tip-off, on games where both have one.
+
 ## HoopsDB research playground
 
-[HoopsDB](ratings/README.md) is a separate local analytics app with an archived basketball dataset, reconstructed possessions, lineups, team and player ratings, and NFL results. Run `.venv/bin/python -m ratings serve` after setup. The public scoreboard has no dependency on this service. Downloaded data and the local database stay outside the Pages deployment.
+[HoopsDB](ratings/README.md) is a separate local analytics app with an archived basketball dataset, reconstructed possessions, lineups, team and player ratings, and NFL results. Run `.venv/bin/python -m ratings serve` after setup. The public scoreboard doesn't need this service. Downloaded data and the local database stay outside the Pages deployment.
 
 Working on the ratings model? Start with the [experiment log](ratings/docs/EXPERIMENTS.md). The [HoopsDB power ratings](ratings/RATINGS.md) add a date-selectable leaderboard, team profiles, matchup forecasts, tournament odds and a historical backtest. After starting the local server, open [Power ratings](http://127.0.0.1:8787/ratings).

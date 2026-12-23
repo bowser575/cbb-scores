@@ -21,6 +21,10 @@ RELEASES["nfl"] = "nflverse/nflverse-data/releases/tags/schedules"
 
 
 def download(url, path):
+    # A token lifts GitHub's low hourly limit for shared addresses. Send it only to the
+    # API, and through stdin so that it never shows in a process list.
+    token = os.environ.get("GITHUB_TOKEN", "")
+    api = token and url.startswith("https://api.github.com/")
     subprocess.run(
         [
             "curl",
@@ -38,8 +42,12 @@ def download(url, path):
             "300",
             "--output",
             str(path),
+            "--config",
+            "-",
             url,
         ],
+        input=f'header = "Authorization: Bearer {token}"\n' if api else "",
+        text=True,
         check=True,
     )
 
