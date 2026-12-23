@@ -16,6 +16,8 @@ export interface ModelTeam {
   tempo: number
   wins: number
   losses: number
+  /** ESPN conference ID. */
+  conf: string
 }
 
 /** Home score, away score, home win chance. */
@@ -73,7 +75,7 @@ export function parseModel(raw: any): ModelFeed {
     through: raw.through,
     teams: raw.teams.map((row: number[]) => {
       const team = Object.fromEntries(raw.columns.map((c: string, i: number) => [c, row[i]]))
-      return { ...team, id: String(team.id) } as ModelTeam
+      return { ...team, id: String(team.id), conf: String(team.conf ?? '') } as ModelTeam
     }),
     games: raw.games.map((g: any) => ({ ...g, id: String(g.id), home: String(g.home), away: String(g.away) })),
     projections: new Map(
@@ -102,6 +104,15 @@ export function projectionFor(game: Game, teamId: string, feed?: ModelFeed) {
   return p.home === teamId
     ? { chance: p.homeChance, score: Math.round(p.homeScore), oppScore: Math.round(p.awayScore) }
     : { chance: 1 - p.homeChance, score: Math.round(p.awayScore), oppScore: Math.round(p.homeScore) }
+}
+
+/** Conferences from best to worst by their teams' average net rating. */
+export function rankConferences(feed: ModelFeed) {
+  const groups = new Map<string, number[]>()
+  for (const { conf, net } of feed.teams) if (conf) groups.set(conf, [...(groups.get(conf) ?? []), net])
+  return [...groups]
+    .map(([id, nets]) => ({ id, teams: nets.length, net: nets.reduce((a, b) => a + b, 0) / nets.length }))
+    .sort((a, b) => b.net - a.net)
 }
 
 /** A team's ratings with its national rank in each. */

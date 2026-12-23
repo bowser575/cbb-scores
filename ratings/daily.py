@@ -273,10 +273,10 @@ def publish(db, out, now, feed):
         "complete": ready,
         "teams": [
             [t["id"], t["rank"], t["change"], *(round(t[k], 1) for k in ("off", "def", "net", "tempo")),
-             t["wins"], t["games"] - t["wins"]]
+             t["wins"], t["games"] - t["wins"], t["conf"]]
             for t in rows
         ],
-        "columns": ["id", "rank", "change", "off", "def", "net", "tempo", "wins", "losses"],
+        "columns": ["id", "rank", "change", "off", "def", "net", "tempo", "wins", "losses", "conf"],
         "games": [
             {**g, "tip": g["tip"][0].isoformat() if g["tip"][1] else None} for g in games
         ],

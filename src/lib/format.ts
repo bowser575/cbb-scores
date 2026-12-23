@@ -46,3 +46,9 @@ export const Season = {
     return `${year - 1}–${String(year).slice(2)}`
   },
 }
+
+/** 1st, 2nd, 3rd, 11th. */
+export const ordinal = (n: number) => {
+  const teen = n % 100 >= 11 && n % 100 <= 13
+  return `${n}${teen ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`
+}

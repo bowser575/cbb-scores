@@ -19,6 +19,21 @@ export interface ConferenceInfo {
 
 export const teams: TeamInfo[] = teamsJson
 export const conferences: ConferenceInfo[] = conferencesJson
+
+const CONFERENCE_LABELS: Record<string, string> = {
+  'Am. East': 'America East',
+  CUSA: 'Conference USA',
+  Horizon: 'Horizon League',
+  Ivy: 'Ivy League',
+  Patriot: 'Patriot League',
+  Summit: 'Summit League',
+}
+
+/** Every conference as a menu choice, in alphabetical order. */
+export const conferenceItems = conferences
+  .map((c) => ({ value: c.id, label: CONFERENCE_LABELS[c.short] ?? c.short }))
+  .sort((a, b) => a.label.localeCompare(b.label))
+
 export const teamsById = new Map(teams.map((t) => [t.id, t]))
 
 const splits = new Map<string, { school: string; mascot: string }>()

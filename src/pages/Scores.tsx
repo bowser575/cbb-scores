@@ -4,7 +4,7 @@ import { MonthCalendar } from '../components/DatePicker'
 import { GameRow } from '../components/GameRow'
 import { Basketball, Calendar, ChevronLeft, ChevronRight, WifiSlash } from '../components/icons'
 import { Disclaimer, Empty, GlassButton, Sheet, Spinner } from '../components/ui'
-import { conferences } from '../lib/directory'
+import { conferenceItems } from '../lib/directory'
 import { ALL_DIVISION_I, lines, margin, NCAA_TOURNAMENT, refreshDelay, scoreboard, type Game } from '../lib/espn'
 import { fromYMD, todayYMD, ymd } from '../lib/format'
 import { useFavorites, useResource, useStored } from '../lib/hooks'
@@ -12,19 +12,6 @@ import { modelFeed, projectionFor } from '../lib/model'
 
 /** The former single-choice preference, retained to migrate existing browser settings. */
 type View = string
-
-const CONFERENCE_LABELS: Record<string, string> = {
-  'Am. East': 'America East',
-  CUSA: 'Conference USA',
-  Horizon: 'Horizon League',
-  Ivy: 'Ivy League',
-  Patriot: 'Patriot League',
-  Summit: 'Summit League',
-}
-
-const conferenceItems = conferences
-  .map((c) => ({ value: c.id, label: CONFERENCE_LABELS[c.short] ?? c.short }))
-  .sort((a, b) => a.label.localeCompare(b.label))
 
 const GROUPS = [
   { value: ALL_DIVISION_I, label: 'All conferences' },

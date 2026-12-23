@@ -1,12 +1,7 @@
 import type { CSSProperties } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { longDate } from '../lib/format'
+import { longDate, ordinal } from '../lib/format'
 import { formatStat, REGULAR, STAT_GROUPS, STATS, throughDate, tier, type PlayerFeed, type PlayerStats } from '../lib/players'
-
-const ordinal = (n: number) => {
-  const teen = n % 100 >= 11 && n % 100 <= 13
-  return `${n}${teen ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th')}`
-}
 
 export function PlayerCard({ stats: p, feed }: { stats: PlayerStats; feed: PlayerFeed }) {
   const { tab = 'scores' } = useParams()

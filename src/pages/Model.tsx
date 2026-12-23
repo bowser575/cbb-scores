@@ -1,8 +1,10 @@
+import { useMemo } from 'react'
 import { ChevronUpDown } from '../components/icons'
-import { Empty, Menu, Row, Section, Segmented, TeamLogo } from '../components/ui'
-import { teamsById } from '../lib/directory'
+import { Empty, Menu, type MenuItem, Row, Section, Segmented, TeamLogo } from '../components/ui'
+import { conferenceItems, teamsById } from '../lib/directory'
+import { ordinal } from '../lib/format'
 import { useStored } from '../lib/hooks'
-import { favorite, signed, type ModelFeed, type ModelGame, type ModelRecord } from '../lib/model'
+import { favorite, rankConferences, signed, type ModelFeed, type ModelGame, type ModelRecord } from '../lib/model'
 import { formatChance } from '../lib/torvik'
 
 /** Noon keeps the date the same in every time zone. */
@@ -48,9 +50,24 @@ const SORTS: { value: Sort; label: string }[] = [
   { value: 'tempo', label: 'Tempo' },
 ]
 
+/** The biggest conferences go first, so they aren't lost in a list of 32: ACC, Big 12, Big East, Big Ten, SEC. */
+const MAJORS = ['2', '8', '4', '7', '23']
+const CONFERENCES: MenuItem<string>[] = [
+  { value: 'all', label: 'All conferences' },
+  'divider',
+  ...conferenceItems.filter((c) => MAJORS.includes(c.value)),
+  'divider',
+  ...conferenceItems.filter((c) => !MAJORS.includes(c.value)),
+]
+
 function Ratings({ feed }: { feed: ModelFeed }) {
+  const [stored, setConference] = useStored('model-conference', 'all')
+  const ranked = useMemo(() => rankConferences(feed), [feed])
+  const place = ranked.findIndex((c) => c.id === stored)
+  const league = place < 0 ? null : { ...ranked[place], label: conferenceItems.find((c) => c.value === stored)?.label ?? 'This conference' }
   const [sort, setSort] = useStored<Sort>('model-sort', 'net')
-  const teams = [...feed.teams].sort((a, b) => (sort === 'net' ? a.rank - b.rank : sort === 'def' ? a.def - b.def : b[sort] - a[sort]))
+  const members = league ? feed.teams.filter((t) => t.conf === league.id) : feed.teams
+  const teams = [...members].sort((a, b) => (sort === 'net' ? a.rank - b.rank : sort === 'def' ? a.def - b.def : b[sort] - a[sort]))
   return (
     <>
       <div className="controls trank-controls">
@@ -58,8 +75,19 @@ function Ratings({ feed }: { feed: ModelFeed }) {
           {SORTS.find((s) => s.value === sort)?.label}
           <ChevronUpDown className="updown" />
         </Menu>
+        {ranked.length > 0 && (
+          <Menu items={CONFERENCES} value={league?.id ?? 'all'} onChange={setConference} label="Conference" className="glass glass-pill">
+            {league?.label ?? 'All conferences'}
+            <ChevronUpDown className="updown" />
+          </Menu>
+        )}
         <span className="trank-hint">Points per 100 possessions vs. average D-I</span>
       </div>
+      {league && (
+        <p className="model-tally">
+          <b>{ordinal(place + 1)} of {ranked.length} conferences</b>. Its {league.teams} teams average {signed(league.net)}.
+        </p>
+      )}
       <Section plain>
         <div className="row trank-row trank-head" aria-hidden>
           <span className="rank-number">#</span>
@@ -71,11 +99,14 @@ function Ratings({ feed }: { feed: ModelFeed }) {
         </div>
         {teams.map((t) => (
           <Row key={t.id} to={`/rankings/team/${t.id}`} state={{ back: 'HoopsDB' }} className="trank-row">
-            <span className="rank-number">{t.rank}</span>
+            <span className="rank-number">{league ? 1 + members.filter((m) => m.rank < t.rank).length : t.rank}</span>
             <TeamLogo id={t.id} size={28} />
             <span className="stack trank-team">
               <span className="title">{nameOf(t.id)}</span>
-              <span className="subtitle">{t.wins}–{t.losses}</span>
+              <span className="subtitle">
+                {t.wins}–{t.losses}
+                {league && ` · #${t.rank} D-I`}
+              </span>
             </span>
             <span className="trank-num">{signed(t.net)}</span>
             <span className="trank-num">{t.off.toFixed(1)}</span>

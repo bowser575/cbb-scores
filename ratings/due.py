@@ -12,7 +12,7 @@ EASTERN = ZoneInfo("America/New_York")
 AFTERNOON = 15  # Eastern hour of the second update.
 GAP = timedelta(hours=3)
 # Raise this when ratings.json changes shape, so that the site gets the new one right away.
-FORMAT = 2
+FORMAT = 3
 
 
 def due(out, now):
