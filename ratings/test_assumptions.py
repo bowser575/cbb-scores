@@ -78,8 +78,9 @@ class LabTests(TestCase):
             a, b = (simulate(s, [option]) for s in (self.seasons, changed))
             for year in YEARS:
                 known = self.seasons[year]["days"] <= cutoff
-                np.testing.assert_array_equal(a[year][0][known], b[year][0][known])
-            self.assertFalse(np.array_equal(a[YEARS[-1]][0], b[YEARS[-1]][0]))
+                # Some processors round the last digit differently between the two runs.
+                np.testing.assert_allclose(a[year][0][known], b[year][0][known], rtol=0, atol=1e-9)
+            self.assertGreater(np.abs(a[YEARS[-1]][0] - b[YEARS[-1]][0]).max(), 1e-3)
 
     def test_adaptive_shooting_reduces_to_the_fixed_share(self):
         a = simulate(self.seasons, [Options(), replace(Options(), skill=0.3)])
