@@ -74,19 +74,19 @@ export function Leaders({ switcher }: { switcher: ReactNode }) {
       {feed ? (
         <>
           <div className="controls leader-controls">
-            <Menu items={STAT_ITEMS} value={stat} onChange={pick(setStat)} label="Stat" className="glass glass-pill" align="start">
+            <Menu items={STAT_ITEMS} value={stat} onChange={pick(setStat)} label="Stat" className="glass glass-pill">
               {STATS[stat].label}
               <ChevronUpDown className="updown" />
             </Menu>
-            <Menu items={POSITION_ITEMS} value={position} onChange={pick(setPosition)} label="Position" className="glass glass-pill" align="start">
+            <Menu items={POSITION_ITEMS} value={position} onChange={pick(setPosition)} label="Position" className="glass glass-pill">
               {label(POSITION_ITEMS, position)}
               <ChevronUpDown className="updown" />
             </Menu>
-            <Menu items={conferences} value={conference} onChange={pick(setConference)} label="Conference" className="glass glass-pill" align="start">
+            <Menu items={conferences} value={conference} onChange={pick(setConference)} label="Conference" className="glass glass-pill">
               {label(conferences, conference)}
               <ChevronUpDown className="updown" />
             </Menu>
-            <Menu items={MINUTES} value={minutes} onChange={pick(setMinutes)} label="Minimum minutes" className="glass glass-pill" align="start">
+            <Menu items={MINUTES} value={minutes} onChange={pick(setMinutes)} label="Minimum minutes" className="glass glass-pill">
               {label(MINUTES, minutes)}
               <ChevronUpDown className="updown" />
             </Menu>

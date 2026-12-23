@@ -206,7 +206,6 @@ export function Menu<T extends string | number>({
   children,
   label,
   className = '',
-  align = 'end',
 }: {
   items: MenuItem<T>[]
   value: T
@@ -214,7 +213,6 @@ export function Menu<T extends string | number>({
   children: ReactNode
   label: string
   className?: string
-  align?: 'start' | 'end'
 }) {
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
@@ -223,19 +221,22 @@ export function Menu<T extends string | number>({
 
   useLayoutEffect(() => {
     if (!open) return setPos({})
-    if (!button.current) return
+    if (!button.current || !panel.current) return
     const r = button.current.getBoundingClientRect()
     // Buttons in the lower half (the floating filter) open their menu upward.
     const above = r.top > window.innerHeight / 2
-    const x = align === 'end' ? { right: Math.max(8, window.innerWidth - r.right) } : { left: Math.max(8, r.left) }
+    // Line up with the button's outer edge, and never run off the screen.
+    const fromLeft = (r.left + r.right) / 2 < window.innerWidth / 2
+    const width = panel.current.offsetWidth
+    const left = Math.max(8, Math.min(fromLeft ? r.left : r.right - width, window.innerWidth - width - 8))
     setPos({
-      ...x,
+      left,
       ...(above
         ? { bottom: window.innerHeight - r.top + 8, maxHeight: `min(${r.top - 60}px, 520px)` }
         : { top: r.bottom + 8, maxHeight: `min(${window.innerHeight - r.bottom - 24}px, 520px)` }),
-      transformOrigin: `${above ? 'bottom' : 'top'} ${align === 'end' ? 'right' : 'left'}`,
+      transformOrigin: `${above ? 'bottom' : 'top'} ${fromLeft ? 'left' : 'right'}`,
     })
-  }, [open, align])
+  }, [open])
 
   // Once positioned (and so scrollable), bring the current choice into view.
   useLayoutEffect(() => {
