@@ -26,7 +26,11 @@ function leftAfter(t: number): number {
 
 /** The away team's live chance: from the header clock while live, else after the last play. */
 export function awayChanceNow(game: Game, plays: Play[], pregameHome: number | null): number | null {
-  if (pregameHome == null) return null
+  if (pregameHome == null) {
+    // No Torvik prediction or betting line to start from: use ESPN's estimate, if it has one.
+    const last = game.state === 'pre' ? undefined : [...plays].reverse().find((p) => p.homeChance != null)
+    return last ? 1 - last.homeChance! : null
+  }
   const a = Number.parseInt(game.away.score)
   const h = Number.parseInt(game.home.score)
   if (game.state === 'pre' || !Number.isFinite(a) || !Number.isFinite(h)) return 1 - pregameHome
@@ -55,14 +59,19 @@ export function GameFlow({ game, plays, pregameHome }: { game: Game; plays: Play
     const out: Point[] = [{ t: 0, away: 0, home: 0, chance: pregameHome == null ? null : 1 - pregameHome }]
     for (const p of plays) {
       if (p.elapsed == null || p.elapsed < out[out.length - 1].t) continue
-      const chance = pregameHome == null ? null : 1 - liveHomeChance(pregameHome, p.homeScore - p.awayScore, leftAfter(p.elapsed))
+      const home = pregameHome == null ? p.homeChance : liveHomeChance(pregameHome, p.homeScore - p.awayScore, leftAfter(p.elapsed))
+      // ESPN skips a few plays; hold its last estimate through them.
+      const chance = home == null ? out[out.length - 1].chance : 1 - home
       out.push({ t: p.elapsed, away: p.awayScore, home: p.homeScore, chance })
     }
+    // ESPN's first estimate stands in for tip-off too.
+    if (out[0].chance == null) out[0].chance = out.find((p) => p.chance != null)?.chance ?? null
     return out
   }, [plays, pregameHome])
 
   if (points.length < 3) return null
-  const showChance = mode === 'chance' && pregameHome != null
+  const hasChance = points[0].chance != null
+  const showChance = mode === 'chance' && hasChance
   const last = points[points.length - 1].t
   const end = last <= REGULATION ? REGULATION : REGULATION + Math.ceil((last - REGULATION) / 300) * 300
   const maxLead = Math.max(10, ...points.map((p) => Math.abs(p.away - p.home)))
@@ -102,7 +111,7 @@ export function GameFlow({ game, plays, pregameHome }: { game: Game; plays: Play
     <section className="card flow" style={style}>
       <div className="flow-head">
         <span>Game Flow</span>
-        {pregameHome != null && (
+        {hasChance && (
           <Segmented
             label="Chart"
             options={[
@@ -170,12 +179,14 @@ export function GameFlow({ game, plays, pregameHome }: { game: Game; plays: Play
 }
 
 /** Each team's chance as a split bar, before tip-off and while live. */
-export function WinChance({ game, awayChance, source }: { game: Game; awayChance: number; source: 'torvik' | 'line' }) {
+export function WinChance({ game, awayChance, source }: { game: Game; awayChance: number; source: 'torvik' | 'line' | 'espn' }) {
   const away = formatChance(awayChance)
   const home = formatChance(1 - awayChance)
   const style = { '--away': `#${game.away.color}`, '--home': `#${game.home.color}`, '--split': `${awayChance * 100}%` } as CSSProperties
   const note =
-    game.state === 'live'
+    source === 'espn'
+      ? "ESPN's live estimate"
+      : game.state === 'live'
       ? `Live estimate from ${source === 'torvik' ? "Torvik's pregame odds" : 'the pregame line'}, the score and time left`
       : source === 'torvik'
         ? 'Torvik pregame prediction'

@@ -2,11 +2,16 @@
 
 Column reference: https://adamcwisports.blogspot.com/p/data.html
 Unknown teams are skipped rather than matched fuzzily to the wrong school.
+
+Once a game ends Torvik's feed replaces its win chance with the result (exactly 0 or 1), so the last
+real prediction is carried over from the previous feed: a copy the deploy workflow keeps
+(TORVIK_HISTORY), the live site's, or the committed one.
 """
 import argparse
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import json
 import math
+import os
 from pathlib import Path
 import re
 import unicodedata
@@ -15,6 +20,9 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 # Torvik's WAF allows "cbbscores.app" in the User-Agent for .json files (agreed with Bart Torvik).
 USER_AGENT = 'cbbscores.app/1.0 (+https://cbbscores.app)'
+DEPLOYED = 'https://cbbscores.app/data/torvik.json'
+# An old feed's prediction for a game further ahead than this is too stale to call the pregame one.
+MAX_AGE = timedelta(days=7)
 
 
 def normalize(name):
@@ -47,7 +55,8 @@ def convert(rows, ids):
             p1, s1, p2, s2 = (float(row[i]) for i in (12, 13, 18, 19))
             if not all(math.isfinite(v) for v in (p1, s1, p2, s2)):
                 continue
-            if not (0 <= p1 <= 1 and 0 <= p2 <= 1 and abs(p1 + p2 - 1) < .01 and 0 < s1 < 200 and 0 < s2 < 200):
+            # Exactly 0 or 1 is a finished game's result, not a prediction.
+            if not (0 < p1 < 1 and 0 < p2 < 1 and abs(p1 + p2 - 1) < .01 and 0 < s1 < 200 and 0 < s2 < 200):
                 continue
         except (ValueError, TypeError):
             continue
@@ -56,6 +65,46 @@ def convert(rows, ids):
             raise ValueError(f'Ambiguous duplicate matchup: {key}')
         games[key] = {'teams': {first: {'score': s1, 'winProbability': p1}, second: {'score': s2, 'winProbability': p2}}}
     return games, sorted(missing)
+
+
+def carry_over(games, previous, season, today):
+    """Add the last real predictions for games already played, from earlier feeds, newest first."""
+    kept = dict(games)
+    for feed in previous:
+        if feed.get('season') != season:
+            continue
+        fetched = datetime.fromisoformat(feed['updatedAt']).replace(tzinfo=None)
+        for key, game in feed.get('games', {}).items():
+            day = datetime.strptime(key.split('|')[0], '%Y%m%d')
+            if key in kept or day > today or day - fetched > MAX_AGE:
+                continue
+            if all(0 < team['winProbability'] < 1 for team in game['teams'].values()):
+                kept[key] = game
+    return kept
+
+
+def previous_feeds(output, history):
+    feeds = []
+    for name, load in (
+        ('saved history', lambda: json.loads(history.read_text(encoding='utf-8')) if history else None),
+        ('live site', lambda: fetch(DEPLOYED)),
+        ('committed cache', lambda: json.loads(output.read_text(encoding='utf-8'))),
+    ):
+        try:
+            feed = load()
+            if feed:
+                datetime.fromisoformat(feed['updatedAt'])
+                feeds.append(feed)
+        except Exception as error:  # noqa: BLE001
+            print(f'No previous predictions from the {name} ({error}).')
+    return sorted(feeds, key=lambda feed: feed['updatedAt'], reverse=True)
+
+
+def write(path, feed):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix('.tmp')
+    temporary.write_text(json.dumps(feed, separators=(',', ':')) + '\n', encoding='utf-8')
+    temporary.replace(path)
 
 
 def convert_ratings(rows, ids):
@@ -89,7 +138,23 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--season', type=int, default=now.year + (now.month >= 7))
     args = parser.parse_args()
-    url = f'https://barttorvik.com/{args.season}_super_sked.json'
+    output = ROOT / 'public/data/torvik.json'
+    history = Path(os.environ['TORVIK_HISTORY']) if os.environ.get('TORVIK_HISTORY') else None
+    previous = previous_feeds(output, history)
+    try:
+        payload = refresh(args.season, now, previous)
+    except Exception:
+        # Publish the newest feed there is, so a failed fetch can't roll the site back to the committed one.
+        if previous:
+            write(output, previous[0])
+        raise
+    write(output, payload)
+    if history:
+        write(history, payload)
+
+
+def refresh(season, now, previous):
+    url = f'https://barttorvik.com/{season}_super_sked.json'
     rows = fetch(url)
     if not isinstance(rows, list) or not rows:
         raise ValueError('Empty or invalid Torvik feed')
@@ -97,26 +162,23 @@ def main():
     games, missing = convert(rows, ids)
     if not games:
         raise ValueError('No usable predictions; refusing to replace the cache')
-    output = ROOT / 'public/data/torvik.json'
-    output.parent.mkdir(parents=True, exist_ok=True)
+    predicted = len(games)
+    today = (now - timedelta(hours=5)).replace(tzinfo=None)  # US game dates
+    games = carry_over(games, previous, season, today)
     # Ratings are a bonus: a failed ratings fetch keeps the cached ratings rather than dropping predictions.
     try:
-        ratings = convert_ratings(fetch(f'https://barttorvik.com/{args.season}_team_results.json'), ids)
+        ratings = convert_ratings(fetch(f'https://barttorvik.com/{season}_team_results.json'), ids)
         if not ratings:
             raise ValueError('No usable ratings')
     except Exception as error:  # noqa: BLE001
         print(f'Ratings refresh failed ({error}); keeping cached ratings.')
-        try:
-            ratings = json.loads(output.read_text(encoding='utf-8')).get('ratings', {})
-        except (OSError, ValueError):
-            ratings = {}
-    payload = {'season': args.season, 'updatedAt': now.isoformat(), 'source': url, 'games': games, 'ratings': ratings}
-    temporary = output.with_suffix('.tmp')
-    temporary.write_text(json.dumps(payload, separators=(',', ':')) + '\n', encoding='utf-8')
-    temporary.replace(output)
-    print(f'Published {len(games)} predictions and {len(ratings)} team ratings for season {args.season}.')
+        ratings = next((f['ratings'] for f in previous if f.get('season') == season and f.get('ratings')), {})
+    payload = {'season': season, 'updatedAt': now.isoformat(), 'source': url, 'games': games, 'ratings': ratings}
+    print(f'{predicted} current predictions, {len(games) - predicted} kept from before tip-off, '
+          f'and {len(ratings)} team ratings for season {season}.')
     if missing:
         print('Unmatched D-I names: ' + ', '.join(n for n in missing if '(' not in n))
+    return payload
 
 
 if __name__ == '__main__':

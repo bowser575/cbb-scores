@@ -12,6 +12,7 @@ import { Search, WifiSlash } from './components/icons'
 import { TABS, type TabId } from './components/tabs'
 import { Empty } from './components/ui'
 import { GamePage } from './pages/Game'
+import { PlayerPage } from './pages/Player'
 import { RankingsPage } from './pages/Rankings'
 import { ScoresPage } from './pages/Scores'
 import { StandingsPage } from './pages/Standings'
@@ -106,6 +107,7 @@ export const router = createHashRouter([
       { path: 'search', element: <SearchPage /> },
       { path: ':tab/game/:id', element: <GamePage /> },
       { path: ':tab/team/:id', element: <TeamPage /> },
+      { path: ':tab/player/:id', element: <PlayerPage /> },
       { path: '*', element: <Navigate to="/scores" replace /> },
     ],
   },

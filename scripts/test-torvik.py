@@ -1,3 +1,4 @@
+from datetime import datetime
 import importlib.util
 import unittest
 from pathlib import Path
@@ -23,7 +24,7 @@ class PredictionsTest(unittest.TestCase):
         self.assertEqual(games['20261102|2390|41']['teams']['2390']['winProbability'], .4)
 
     def test_blank_nonfinite_and_invalid_probabilities_are_not_predictions(self):
-        for value in ('', None, float('nan'), -1, 2):
+        for value in ('', None, float('nan'), -1, 2, 0, 1):
             fixture = row()
             fixture[12] = value
             self.assertEqual(torvik.convert([fixture], torvik.team_ids())[0], {})
@@ -38,6 +39,33 @@ class PredictionsTest(unittest.TestCase):
     def test_ambiguous_matchups_fail(self):
         with self.assertRaises(ValueError):
             torvik.convert([row(), row()], torvik.team_ids())
+
+
+def feed(updated, chance, day='20261219', season=2027):
+    teams = {'127': {'score': 76, 'winProbability': chance}, '2250': {'score': 75, 'winProbability': 1 - chance}}
+    return {'season': season, 'updatedAt': updated + 'T21:00:00+00:00', 'games': {f'{day}|127|2250': {'teams': teams}}}
+
+
+class CarryOverTest(unittest.TestCase):
+    today = datetime(2026, 12, 22)
+
+    def chance(self, *previous, games=None):
+        kept = torvik.carry_over(games or {}, previous, 2027, self.today)
+        return next((g['teams']['127']['winProbability'] for g in kept.values()), None)
+
+    def test_finished_games_keep_their_last_prediction(self):
+        self.assertEqual(self.chance(feed('2026-12-19', .52)), .52)
+        self.assertEqual(self.chance(feed('2026-12-19', .52), feed('2026-12-18', .4)), .52)
+        self.assertEqual(self.chance(feed('2026-12-20', 1), feed('2026-12-19', .52)), .52)
+
+    def test_current_predictions_win(self):
+        self.assertEqual(self.chance(feed('2026-12-19', .52), games=feed('2026-12-19', .6)['games']), .6)
+
+    def test_results_stale_and_other_predictions_are_not_kept(self):
+        self.assertIsNone(self.chance(feed('2026-12-20', 1)))
+        self.assertIsNone(self.chance(feed('2026-10-30', .47)))
+        self.assertIsNone(self.chance(feed('2026-12-19', .52, season=2026)))
+        self.assertIsNone(self.chance(feed('2026-12-22', .52, day='20261225')))
 
 
 def rating_row(name='Connecticut', barthag=.95):

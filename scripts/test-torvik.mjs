@@ -12,6 +12,8 @@ assert.equal(predictionFor(game, feed), prediction, 'UTC midnight must match the
 assert.equal(predictionFor({ ...game, away: game.home, home: game.away }, feed), prediction, 'Neutral site ordering must not swap team predictions')
 assert.equal(predictionFor({ ...game, date: new Date('2026-11-04T01:00:00Z') }, feed), undefined)
 assert.equal(predictionFor(game), undefined)
+const settled = { teams: { '41': { score: 81.7, winProbability: 1 }, '2390': { score: 78.8, winProbability: 0 } } }
+assert.equal(predictionFor(game, { ...feed, games: { '20261102|2390|41': settled } }), undefined, 'A finished game\'s result is not a prediction')
 assert.equal(predictionFor(game, { ...feed, games: { '20261102|2390|41': { teams: {} } } }), undefined)
 
 const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 0.005, `${message}: ${actual}`)
@@ -28,4 +30,15 @@ assert.equal(pregameHomeChance({ ...game, odds: null }), null)
 assert.equal(formatChance(0.001), '<1%')
 assert.equal(formatChance(0.999), '>99%')
 assert.equal(formatChance(0.644), '64%')
-console.log('Torvik matchup/date and win probability validation passed.')
+
+// espn.ts imports its neighbours; the parts under test don't use them.
+const espnSource = readFileSync(new URL('../src/lib/espn.ts', import.meta.url), 'utf8').replace(/^import .*$/gm, '')
+const espn = await import(`data:text/javascript;base64,${Buffer.from(ts.transpileModule(espnSource, { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText).toString('base64')}`)
+const now = Date.parse('2026-12-22T23:00:00Z')
+const at = (state, minutes) => ({ state, date: new Date(now + minutes * 60_000) })
+assert.equal(espn.refreshDelay([at('final', -200), at('live', -30), at('pre', 60)], now), 20_000, 'Live games refresh quickly')
+assert.equal(espn.refreshDelay([at('final', -200), at('pre', 10), at('pre', 60)], now), 600_000, 'Waits for the next tip-off')
+assert.equal(espn.refreshDelay([at('pre', 600)], now), 1_800_000, 'Checks at least every half hour')
+assert.equal(espn.refreshDelay([at('pre', -5)], now), 60_000, 'A late tip-off is checked every minute')
+assert.equal(espn.refreshDelay([at('final', -200), at('pre', -600)], now), null, 'Nothing left to change')
+console.log('Torvik matchup/date, win probability and refresh timing validation passed.')

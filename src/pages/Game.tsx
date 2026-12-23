@@ -2,6 +2,7 @@ import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Arena, Basketball, Calendar, Clock, People, TV, WifiSlash } from '../components/icons'
 import { GameFlow, WinChance, awayChanceNow } from '../components/GameFlow'
+import { ShotChart } from '../components/ShotChart'
 import { BackButton, Page } from '../components/Page'
 import { Disclaimer, Empty, Segmented, Spinner, TeamLogo, UpsetBadge } from '../components/ui'
 import {
@@ -10,9 +11,11 @@ import {
   favoriteLine,
   formatPrice,
   formatSpread,
+  hasPlayerPage,
   isUpset,
   lineLabel,
   projection,
+  refreshDelay,
   statusText,
   summary,
   type BoxTeam,
@@ -24,11 +27,11 @@ import {
 import { useResource } from '../lib/hooks'
 import { pregameHomeChance, torvikPredictions } from '../lib/torvik'
 
-type Tab = 'box' | 'team' | 'plays'
+type Tab = 'box' | 'team' | 'shots' | 'plays'
 
 export function GamePage() {
   const { id = '', tab: navTab = 'scores' } = useParams()
-  const { data, error, reload } = useResource(`game|${id}`, () => summary(id), (s) => (s.game.state === 'live' ? 20_000 : null))
+  const { data, error, reload } = useResource(`game|${id}`, () => summary(id), (s) => refreshDelay([s.game]))
   const [tab, setTab] = useState<Tab>('box')
   const [showProjection, setShowProjection] = useState(false)
   const { data: feed } = useResource('torvik', torvikPredictions)
@@ -50,7 +53,7 @@ export function GamePage() {
               {showProjection ? 'Hide Projected Score' : 'Show Projected Score'}
             </button>
           )}
-          {pregame && awayChance != null && g.state !== 'final' && <WinChance game={g} awayChance={awayChance} source={pregame.source} />}
+          {awayChance != null && g.state !== 'final' && <WinChance game={g} awayChance={awayChance} source={pregame?.source ?? 'espn'} />}
           {started && <GameFlow game={g} plays={data.plays} pregameHome={pregame?.chance ?? null} />}
           {started ? (
             <>
@@ -58,16 +61,18 @@ export function GamePage() {
                 <Segmented
                   label="Section"
                   options={[
-                    { value: 'box', label: 'Box Score' },
-                    { value: 'team', label: 'Team Stats' },
+                    { value: 'box', label: 'Box' },
+                    { value: 'team', label: 'Team' },
+                    { value: 'shots', label: 'Shots' },
                     { value: 'plays', label: 'Plays' },
                   ]}
                   value={tab}
                   onChange={setTab}
                 />
               </div>
-              {tab === 'box' && <BoxScore s={data} />}
+              {tab === 'box' && <BoxScore s={data} navTab={navTab} back={title} />}
               {tab === 'team' && <TeamStats s={data} />}
+              {tab === 'shots' && <ShotChart s={data} />}
               {tab === 'plays' && <Plays s={data} />}
             </>
           ) : null}
@@ -313,7 +318,7 @@ function LineScore({ g }: { g: Game }) {
 
 /* ---------- box score ---------- */
 
-function BoxScore({ s }: { s: GameSummary }) {
+function BoxScore({ s, navTab, back }: { s: GameSummary; navTab: string; back: string }) {
   const [home, setHome] = useState(false)
   const g = s.game
   const team = home ? g.home : g.away
@@ -332,7 +337,7 @@ function BoxScore({ s }: { s: GameSummary }) {
           onChange={setHome}
         />
       </div>
-      {box?.players.length ? <BoxTable box={box} /> : <p className="quiet">No box score yet.</p>}
+      {box?.players.length ? <BoxTable box={box} navTab={navTab} back={back} /> : <p className="quiet">No box score yet.</p>}
     </>
   )
 }
@@ -346,7 +351,7 @@ function percent(madeAttempted: string): string {
   return att > 0 ? `${Math.round((made / att) * 100)}%` : ''
 }
 
-function BoxTable({ box }: { box: BoxTeam }) {
+function BoxTable({ box, navTab, back }: { box: BoxTeam; navTab: string; back: string }) {
   const hasStarters = box.players.some((p) => p.starter)
   const starters = hasStarters ? box.players.filter((p) => p.starter) : box.players.filter((p) => !p.dnp)
   const bench = hasStarters ? box.players.filter((p) => !p.starter && !p.dnp) : []
@@ -369,8 +374,17 @@ function BoxTable({ box }: { box: BoxTeam }) {
     list.map((p) => (
       <tr key={p.id}>
         <th scope="row">
-          <span className="box-name full">{p.name}</span>
-          <span className="box-name short">{p.shortName}</span>
+          {hasPlayerPage(p.id) ? (
+            <Link to={`/${navTab}/player/${p.id}`} state={{ back }} className="box-link">
+              <span className="box-name full">{p.name}</span>
+              <span className="box-name short">{p.shortName}</span>
+            </Link>
+          ) : (
+            <>
+              <span className="box-name full">{p.name}</span>
+              <span className="box-name short">{p.shortName}</span>
+            </>
+          )}
           {p.jersey && <span className="box-jersey">#{p.jersey}</span>}
         </th>
         {p.dnp ? (

@@ -32,12 +32,21 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      # A failed fetch must not block deploys; fall back to the committed cache.
+      # Torvik overwrites a game's prediction once it's played, so each run builds on the last one's feed.
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/torvik
+          key: torvik-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: torvik-
+      - run: python scripts/test-torvik.py && node scripts/test-torvik.mjs
+      # A failed fetch must not block deploys; the script leaves the newest earlier feed in place.
       - id: torvik
         run: python scripts/refresh-torvik.py
+        env:
+          TORVIK_HISTORY: ${{ runner.temp }}/torvik/torvik.json
         continue-on-error: true
       - if: steps.torvik.outcome == 'failure'
-        run: echo "::warning::Torvik refresh failed; deploying the committed public/data/torvik.json"
+        run: echo "::warning::Torvik refresh failed; deploying the most recent earlier predictions"
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
         with:

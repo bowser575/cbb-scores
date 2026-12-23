@@ -5,7 +5,7 @@ import { GameRow } from '../components/GameRow'
 import { Basketball, Calendar, ChevronLeft, ChevronRight, WifiSlash } from '../components/icons'
 import { Disclaimer, Empty, GlassButton, Sheet, Spinner } from '../components/ui'
 import { conferences } from '../lib/directory'
-import { ALL_DIVISION_I, margin, NCAA_TOURNAMENT, scoreboard, type Game } from '../lib/espn'
+import { ALL_DIVISION_I, lines, margin, NCAA_TOURNAMENT, refreshDelay, scoreboard, type Game } from '../lib/espn'
 import { fromYMD, todayYMD, ymd } from '../lib/format'
 import { useFavorites, useResource, useStored } from '../lib/hooks'
 import { predictionFor, torvikPredictions } from '../lib/torvik'
@@ -66,7 +66,20 @@ export function ScoresPage() {
   const { data, error, reload } = useResource(
     `scores|${requested ?? '-'}|${group}`,
     () => scoreboard(requested, group),
-    (b) => (b.games.some((g) => g.state === 'live') ? 20_000 : null),
+    (b) => refreshDelay(b.games),
+  )
+
+  // The scoreboard loses its odds at tip-off, so games under way or over get theirs separately.
+  const missingLines = data?.day != null && data.games.some((g) => g.state !== 'pre' && !g.odds)
+  const unfinished = data?.games.some((g) => g.state !== 'final')
+  const { data: started } = useResource(
+    missingLines ? `lines|${data.day}|${group}` : null,
+    () => lines(data!.day!, group),
+    () => (unfinished ? 5 * 60_000 : null),
+  )
+  const games = useMemo(
+    () => (data?.games ?? []).map((g) => (g.odds || !started?.[g.id] ? g : { ...g, odds: started[g.id] })),
+    [data, started],
   )
 
   if (data?.calendar.length) knownCalendar = data.calendar
@@ -84,14 +97,14 @@ export function ScoresPage() {
   }
 
   const visible = useMemo(() => {
-    const sorted = [...(data?.games ?? [])].sort(
+    const sorted = [...games].sort(
       (a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state] || (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0),
     )
     if (filter === 'top25') return sorted.filter((g) => g.away.rank != null || g.home.rank != null)
     if (filter === 'close') return sorted.filter((g) => g.state !== 'pre' && (margin(g) ?? 99) <= 5)
     if (filter === 'live') return sorted.filter((g) => g.state === 'live')
     return sorted
-  }, [data, filter])
+  }, [games, filter])
 
   const mine = visible.filter((g) => favorites.has(g.away.id) || favorites.has(g.home.id))
   const rest = visible.filter((g) => !mine.includes(g))

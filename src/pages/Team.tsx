@@ -1,10 +1,10 @@
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Calendar, ChevronRight, ChevronUpDown, People, Star, WifiSlash } from '../components/icons'
 import { BackButton, Page } from '../components/Page'
-import { Empty, GlassButton, Menu, Rank, Section, Segmented, Spinner, TeamLogo } from '../components/ui'
+import { Empty, GlassButton, Menu, Rank, Row, Section, Segmented, Spinner, TeamLogo } from '../components/ui'
 import { splitName, teamsById } from '../lib/directory'
-import { roster, schedule, statusText, type Game, type Roster, type TeamSchedule } from '../lib/espn'
+import { hasPlayerPage, refreshDelay, roster, schedule, statusText, type Game, type Roster, type TeamSchedule } from '../lib/espn'
 import { monthDay, Season } from '../lib/format'
 import { useFavorites, useResource } from '../lib/hooks'
 import { formatChance, predictionFor, torvikPredictions, type TorvikFeed } from '../lib/torvik'
@@ -19,7 +19,7 @@ export function TeamPage() {
   const [season, setSeason] = useState(Season.current)
   const starred = favorites.has(id)
 
-  const sched = useResource(`schedule|${id}|${season}`, () => schedule(id, season))
+  const sched = useResource(`schedule|${id}|${season}`, () => schedule(id, season), (s) => refreshDelay(s.games))
   const ros = useResource(tab === 'roster' ? `roster|${id}|${season}` : null, () => roster(id, season))
   const { data: feed } = useResource('torvik', torvikPredictions)
   const torvik = feed && (feed.season == null || feed.season === season) ? feed : undefined
@@ -78,7 +78,7 @@ export function TeamPage() {
       {tab === 'schedule' ? (
         <ScheduleList result={sched} teamId={id} season={season} navTab={navTab} back={title} feed={torvik} />
       ) : (
-        <RosterList key={`${id}|${season}`} result={ros} season={season} />
+        <RosterList key={`${id}|${season}`} result={ros} season={season} navTab={navTab} back={title} />
       )}
     </Page>
   )
@@ -228,7 +228,7 @@ function ScheduleRow({ game, teamId, to, back, feed }: { game: Game; teamId: str
 
 const POSITION_ORDER = ['Guard', 'Forward', 'Center']
 
-function RosterList({ result, season }: { result: Res<Roster>; season: number }) {
+function RosterList({ result, season, navTab, back }: { result: Res<Roster>; season: number; navTab: string; back: string }) {
   if (result.error) return <LoadError reload={result.reload} />
   if (!result.data) return <Spinner block />
   const { coach, players } = result.data
@@ -255,11 +255,11 @@ function RosterList({ result, season }: { result: Res<Roster>; season: number })
           {players
             .filter((p) => p.position === pos)
             .map((p) => (
-              <div key={p.id} className="row roster-row" style={{ '--sep-inset': '62px' } as CSSProperties}>
+              <Row key={p.id} to={hasPlayerPage(p.id) ? `/${navTab}/player/${p.id}` : undefined} state={{ back }} className="roster-row" inset={62}>
                 <span className="jersey num">{p.jersey && `#${p.jersey}`}</span>
                 <span className="title">{p.name}</span>
                 <span className="secondary">{[p.height, p.year].filter(Boolean).join(' · ')}</span>
-              </div>
+              </Row>
             ))}
         </Section>
       ))}

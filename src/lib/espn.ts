@@ -106,6 +106,59 @@ export interface Play {
   teamId: string | null
   /** Seconds of game time played when this happened (halves are 20:00, overtimes 5:00). */
   elapsed: number | null
+  /** ESPN's own live estimate of the home team's chance after this play, 0 to 1. */
+  homeChance: number | null
+  shot: Shot | null
+}
+
+/** A field goal attempt. `x` runs across the 50 ft court and `y` out from the rim, which is at (25, 0). */
+export interface Shot {
+  x: number
+  y: number
+  made: boolean
+  points: 2 | 3
+  /** A layup, dunk or tip-in. Judged by the play, since ESPN plots some dunks several feet out. */
+  close: boolean
+  playerId: string | null
+}
+
+export interface Player {
+  id: string
+  name: string
+  jersey: string
+  position: string
+  height: string
+  weight: string
+  year: string
+  hometown: string
+  headshot: string | null
+  teamId: string | null
+  teamName: string
+}
+
+/** A stat table: one value per label in every row. */
+export interface CareerStats {
+  labels: string[]
+  seasons: { season: number; teamId: string; stats: string[] }[]
+}
+
+export interface PlayerGame {
+  id: string
+  date: Date | null
+  opponentId: string
+  opponent: string
+  opponentAbbr: string
+  where: string
+  result: string
+  score: string
+  stats: string[]
+}
+
+export interface GameLog {
+  season: number | null
+  seasons: number[]
+  labels: string[]
+  games: PlayerGame[]
 }
 
 export interface GameSummary {
@@ -181,11 +234,13 @@ export interface Roster {
 /** ESPN's own box score columns and order. */
 export const BOX_COLUMNS = ['MIN', 'PTS', 'FG', '3PT', 'FT', 'REB', 'AST', 'TO', 'STL', 'BLK', 'OREB', 'DREB', 'PF']
 
-async function get(path: string): Promise<J> {
-  const res = await fetch(BASE + path, { cache: 'no-store' })
+async function getURL(url: string): Promise<J> {
+  const res = await fetch(url, { cache: 'no-store' })
   if (!res.ok) throw new Error(`ESPN ${res.status}`)
   return res.json()
 }
+
+const get = (path: string) => getURL(BASE + path)
 
 const str = (v: unknown): string | null => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : null)
 const int = (v: unknown): number | null => {
@@ -335,7 +390,51 @@ export function secondsLeft(period: number, clock: number): number {
   return period <= 1 ? 1200 + clock : clock
 }
 
+/**
+ * How long to wait before refetching these games: 20 seconds while any is live, otherwise until the
+ * next tip-off (checking at least every half hour, and every minute once a start time has passed).
+ * Null when nothing is left to change.
+ */
+export function refreshDelay(games: Game[], now = Date.now()): number | null {
+  if (games.some((g) => g.state === 'live')) return 20_000
+  const waits = games
+    .filter((g) => g.state === 'pre' && g.date)
+    .map((g) => g.date!.getTime() - now)
+    // ESPN can leave a called-off game as upcoming forever; stop waiting for it.
+    .filter((wait) => wait > -6 * 3_600_000)
+  return waits.length ? Math.min(30 * 60_000, Math.max(60_000, Math.min(...waits))) : null
+}
+
+/** Reads a shot's location. Seasons without locations, and heaves from off the map, have none. */
+function parseShot(p: J): Shot | null {
+  const text = String(p.text ?? '')
+  if (p.shootingPlay !== true || /free throw/i.test(text) || p.pointsAttempted === 1) return null
+  const { x, y } = p.coordinate ?? {}
+  if (typeof x !== 'number' || typeof y !== 'number' || x < 0 || x > 50 || y < -5.25 || y > 88.75) return null
+  const three = p.pointsAttempted === 3 || (p.pointsAttempted == null && /three point/i.test(text))
+  const close = !three && /lay\s?up|dunk|tip/i.test(`${p.type?.text ?? ''} ${text}`)
+  return { x, y, made: p.scoringPlay === true, points: three ? 3 : 2, close, playerId: str(p.participants?.[0]?.athlete?.id) }
+}
+
 /* ---------- endpoints ---------- */
+
+/**
+ * Betting lines for a day's games by game id. The scoreboard drops its odds at tip-off, but the feed
+ * behind ESPN's score ticker keeps them.
+ */
+export async function lines(day: string, group: string): Promise<Record<string, Odds>> {
+  const j = await getURL(
+    `https://site.web.api.espn.com/apis/v2/scoreboard/header?sport=basketball&league=mens-college-basketball&groups=${group}&limit=400&dates=${day}`,
+  )
+  const out: Record<string, Odds> = {}
+  for (const ev of j.sports?.[0]?.leagues?.[0]?.events ?? []) {
+    const side = (where: string) => parseTeam({ homeAway: where, team: (ev.competitors ?? []).find((c: J) => c.homeAway === where) })
+    const odds = parseOdds(ev.odds, side('away'), side('home'))
+    const id = str(ev.id)
+    if (id && odds) out[id] = odds
+  }
+  return out
+}
 
 export async function scoreboard(date: string | null, group: string): Promise<Scoreboard> {
   const j = await get(`/scoreboard?groups=${group}&limit=400${date ? `&dates=${date}` : ''}`)
@@ -363,7 +462,7 @@ export async function summary(gameId: string): Promise<GameSummary> {
     const indices = BOX_COLUMNS.map((c) => names.indexOf(c))
     const pick = (stats: J[] = []) => indices.map((i) => (i >= 0 ? str(stats[i]) ?? '' : ''))
     const players: BoxPlayer[] = (st.athletes ?? []).map((a: J, i: number) => ({
-      id: str(a.athlete?.id) ?? String(i),
+      id: str(a.athlete?.id) ?? `row-${i}`,
       name: a.athlete?.displayName ?? a.athlete?.shortName ?? '',
       shortName: a.athlete?.shortName ?? a.athlete?.displayName ?? '',
       jersey: str(a.athlete?.jersey) ?? '',
@@ -391,6 +490,9 @@ export async function summary(gameId: string): Promise<GameSummary> {
     }
   }
 
+  const chances = new Map<string | null, number>()
+  for (const w of s.winprobability ?? []) if (typeof w.homeWinPercentage === 'number') chances.set(str(w.playId), w.homeWinPercentage)
+
   const plays: Play[] = (s.plays ?? []).map((p: J, i: number) => ({
     id: str(p.id) ?? String(i),
     text: p.text ?? '',
@@ -405,6 +507,8 @@ export async function summary(gameId: string): Promise<GameSummary> {
       const clock = clockSeconds(p.clock?.displayValue)
       return period && clock != null ? elapsedAt(period, clock) : null
     })(),
+    homeChance: chances.get(str(p.id)) ?? null,
+    shot: parseShot(p),
   }))
 
   const venue = s.gameInfo?.venue ?? {}
@@ -460,9 +564,7 @@ export async function schedule(team: string, season: number): Promise<TeamSchedu
 
 /** Every conference's standings for a season, in ESPN's seed order. */
 export async function standings(season: number): Promise<ConferenceStandings[]> {
-  const j = await fetch(`https://site.api.espn.com/apis/v2/sports/basketball/mens-college-basketball/standings?season=${season}`, { cache: 'no-store' })
-  if (!j.ok) throw new Error(`ESPN ${j.status}`)
-  const data: J = await j.json()
+  const data = await getURL(`https://site.api.espn.com/apis/v2/sports/basketball/mens-college-basketball/standings?season=${season}`)
   return (data.children ?? []).map((c: J) => {
     const teams: Standing[] = (c.standings?.entries ?? []).map((e: J) => {
       const stats = new Map<string, J>((e.stats ?? []).map((x: J) => [x.type ?? x.name, x]))
@@ -511,6 +613,76 @@ export async function roster(team: string, season: number): Promise<Roster> {
     }))
     .sort((x, y) => jerseyOrder(x.jersey) - jerseyOrder(y.jersey))
   return { season, coach: coachName || null, players }
+}
+
+/* ---------- players ---------- */
+
+const ATHLETES = 'https://site.web.api.espn.com/apis/common/v3/sports/basketball/mens-college-basketball/athletes'
+
+/** ESPN gives some players without a page a placeholder id. */
+export const hasPlayerPage = (id: string) => /^\d+$/.test(id)
+
+export async function player(id: string): Promise<Player> {
+  const a: J = (await getURL(`${ATHLETES}/${id}`)).athlete ?? {}
+  return {
+    id,
+    name: a.displayName ?? a.fullName ?? '',
+    jersey: str(a.jersey) ?? '',
+    position: a.position?.displayName ?? '',
+    height: a.displayHeight ?? '',
+    weight: a.displayWeight ?? '',
+    year: a.displayExperience ?? '',
+    hometown: a.displayBirthPlace ?? '',
+    headshot: a.headshot?.href ?? null,
+    teamId: str(a.team?.id),
+    teamName: a.team?.shortDisplayName ?? a.team?.location ?? '',
+  }
+}
+
+/** Per-game averages for each season, newest first. */
+export async function careerStats(id: string): Promise<CareerStats> {
+  const j = await getURL(`${ATHLETES}/${id}/stats`)
+  const averages: J = (j.categories ?? []).find((c: J) => c.name === 'averages') ?? {}
+  const seasons = (averages.statistics ?? [])
+    .map((s: J) => ({ season: int(s.season?.year) ?? 0, teamId: str(s.teamId) ?? '', stats: (s.stats ?? []).map((v: J) => str(v) ?? '') }))
+    .sort((a: J, b: J) => b.season - a.season)
+  return { labels: averages.labels ?? [], seasons }
+}
+
+/** Every game a player has stats for in a season (the latest one when null), newest first. */
+export async function gameLog(id: string, season: number | null): Promise<GameLog> {
+  const j = await getURL(`${ATHLETES}/${id}/gamelog${season ? `?season=${season}` : ''}`)
+  const filter: J = (j.filters ?? []).find((f: J) => f.name === 'season') ?? {}
+  const stats = new Map<string, string[]>()
+  for (const type of j.seasonTypes ?? []) {
+    for (const c of type.categories ?? []) {
+      // Totals come as categories too; only 'event' ones list games.
+      if (c.type !== 'event') continue
+      for (const e of c.events ?? []) stats.set(String(e.eventId), (e.stats ?? []).map((v: J) => str(v) ?? ''))
+    }
+  }
+  const games = [...stats].map(([gameId, values]): PlayerGame => {
+    const e: J = j.events?.[gameId] ?? {}
+    const opponentId = str(e.opponent?.id) ?? ''
+    return {
+      id: gameId,
+      date: parseDate(e.gameDate),
+      opponentId,
+      opponent: teamsById.get(opponentId)?.name ?? e.opponent?.displayName ?? '',
+      opponentAbbr: e.opponent?.abbreviation ?? '',
+      where: e.atVs ?? '',
+      result: e.gameResult ?? '',
+      score: e.score ?? '',
+      stats: values,
+    }
+  })
+  games.sort((a, b) => (b.date?.getTime() ?? 0) - (a.date?.getTime() ?? 0))
+  return {
+    season: season ?? int(filter.value),
+    seasons: (filter.options ?? []).map((o: J) => int(o.value)).filter((y: number | null): y is number => y != null),
+    labels: j.labels ?? [],
+    games,
+  }
 }
 
 /* ---------- derived game info ---------- */
