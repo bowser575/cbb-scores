@@ -34,7 +34,8 @@ export function Model({ feed }: { feed: ModelFeed }) {
           <>
             {' '}Torvik’s projections are from <a href="https://barttorvik.com" target="_blank" rel="noreferrer">barttorvik.com</a>, for comparison.
           </>
-        )}{' '}
+        )}
+        {view === 'ratings' && ' Records count only games between D-I teams.'}{' '}
         Updated {new Date(feed.updatedAt).toLocaleString()}.
       </p>
     </>

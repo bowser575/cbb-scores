@@ -41,7 +41,7 @@ export function GamePage() {
   const title = g ? `${g.away.name} ${g.neutral ? 'vs' : '@'} ${g.home.name}` : ''
   const ours = g ? projectionFor(g, g.home.id, feed) : null
   const proj = g?.state === 'pre' ? (ours ? { home: ours.score, away: ours.oppScore } : projection(g)) : null
-  const started = g && !(g.state === 'pre' && Object.keys(data.boxes).length === 0)
+  const started = g && !((g.state === 'pre' || g.state === 'off') && Object.keys(data.boxes).length === 0)
   const pregame = g ? pregameHomeChance(g, ours?.chance) : null
   const awayChance = g && data ? awayChanceNow(g, data.plays, pregame?.chance ?? null) : null
 
@@ -55,7 +55,7 @@ export function GamePage() {
               {showProjection ? 'Hide Projected Score' : 'Show Projected Score'}
             </button>
           )}
-          {awayChance != null && g.state !== 'final' && <WinChance game={g} awayChance={awayChance} source={pregame?.source ?? 'espn'} />}
+          {awayChance != null && (g.state === 'pre' || g.state === 'live') && <WinChance game={g} awayChance={awayChance} source={pregame?.source ?? 'espn'} />}
           {started && <GameFlow game={g} plays={data.plays} pregameHome={pregame?.chance ?? null} />}
           {started ? (
             <>
@@ -121,7 +121,7 @@ function Header({
   )
 
   const score = (t: TeamSide, p?: number) =>
-    g.state === 'pre' ? (
+    g.state === 'pre' || g.state === 'off' ? (
       <span className={`gh-score proj ${p == null ? 'hidden' : ''}`}>{p ?? ''}</span>
     ) : (
       <span className={`gh-score ${g.state === 'final' && !t.winner ? 'lost' : ''}`}>{t.score}</span>
@@ -153,7 +153,7 @@ function Header({
         {score(g.home, projected?.home)}
         {teamCol(g.home)}
       </div>
-      {g.state !== 'pre' && <LineScore g={g} />}
+      {(g.state === 'live' || g.state === 'final') && <LineScore g={g} />}
     </section>
   )
 }

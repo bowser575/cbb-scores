@@ -50,7 +50,11 @@ jobs:
         run: echo "::warning::Torvik refresh failed; deploying the most recent earlier predictions"
       # Works out player stats from public box scores. Without them the site just hides those parts.
       - id: players
-        run: pip install --quiet duckdb==2.0.1 && python scripts/refresh-players.py
+        # The script must run even if the install fails: it restores the last good stats, and only
+        # needs duckdb for shooting at the rim.
+        run: |
+          pip install --quiet duckdb==2.0.1 || echo "::warning::duckdb did not install"
+          python scripts/refresh-players.py
         env:
           PLAYERS_HISTORY: ${{ runner.temp }}/torvik/players.json
         continue-on-error: true

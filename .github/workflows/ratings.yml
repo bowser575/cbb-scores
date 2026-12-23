@@ -7,8 +7,8 @@ on:
     # again after 3pm Eastern. 12:07 to 21:47 UTC is 7:07am to 4:47pm EST, November to April.
     - cron: '7,27,47 12-21 * 1-4,11,12 *'
   workflow_dispatch:
-  # Changes on main update the site if an update is due. Other branches get a trial run that
-  # publishes nothing.
+  # Every push runs the tests. Changes on main then update the site if an update is due. Other
+  # branches always get a trial update, which publishes nothing.
   push:
     branches-ignore: [ratings-data]
     paths: ['ratings/**', '.github/workflows/ratings.yml']
@@ -36,17 +36,20 @@ jobs:
           fi
       - id: check
         shell: bash # Fail if the check itself fails, not just tee.
-        run: python3 -m ratings.due out | tee -a "$GITHUB_OUTPUT"
+        run: |
+          if [ "$TRIAL" = true ]; then echo due=true; else python3 -m ratings.due out; fi | tee -a "$GITHUB_OUTPUT"
+        env:
+          TRIAL: ${{ github.event_name == 'push' && github.ref != 'refs/heads/main' }}
       - uses: actions/setup-python@v5
-        if: steps.check.outputs.due == 'true'
+        if: steps.check.outputs.due == 'true' || github.event_name == 'push'
         with:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: ratings/requirements.txt
       - run: pip install -r ratings/requirements.txt
-        if: steps.check.outputs.due == 'true'
-      - run: python -m unittest ratings.test_daily ratings.test_ratings ratings.test_style ratings.test_travel ratings.test_team_stats
-        if: steps.check.outputs.due == 'true'
+        if: steps.check.outputs.due == 'true' || github.event_name == 'push'
+      - run: python -m unittest discover -s ratings -t .
+        if: steps.check.outputs.due == 'true' || github.event_name == 'push'
       - name: Update ratings and save picks
         if: steps.check.outputs.due == 'true'
         run: python -m ratings.daily run --out out

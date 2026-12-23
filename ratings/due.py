@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 EASTERN = ZoneInfo("America/New_York")
 AFTERNOON = 15  # Eastern hour of the second update.
 GAP = timedelta(hours=3)
+RETRY = timedelta(hours=1)  # Wait between tries while last night's results are incomplete.
 # Raise this when a published file is added or changes shape, so that the site gets it right away.
 FORMAT = 4
 
@@ -24,8 +25,10 @@ def due(out, now):
         return True
     saved = datetime.fromisoformat(old["updatedAt"])
     local = now.astimezone(EASTERN)
-    if saved.astimezone(EASTERN).date() != local.date() or not old["complete"]:
+    if saved.astimezone(EASTERN).date() != local.date():
         return True
+    if not old["complete"]:
+        return now - saved >= RETRY
     return local.hour >= AFTERNOON and now - saved >= GAP
 
 

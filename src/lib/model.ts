@@ -127,7 +127,7 @@ export function teamRating(feed: ModelFeed, id: string) {
   }
 }
 
-/** Wins so far plus our win chance in every game left. */
+/** Wins so far plus our win chance in every game left. Called-off games count for nothing. */
 export function projectRecord(games: Game[], teamId: string, feed: ModelFeed) {
   let wins = 0
   let losses = 0
@@ -135,6 +135,7 @@ export function projectRecord(games: Game[], teamId: string, feed: ModelFeed) {
   let left = 0
   let unknown = 0
   for (const g of games) {
+    if (g.state === 'off') continue
     if (g.state === 'final') {
       if ((g.home.id === teamId ? g.home : g.away).winner) wins++
       else losses++

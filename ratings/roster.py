@@ -230,7 +230,8 @@ class Rosters:
         self.rows[year] = keys, rows
         self.lineup = keys, lineup
         models = self.models.get(year) or self.stage_models(year)
-        if not models or year not in self.players:
+        # Before opening night a thawed season has no box scores, but its starting priors are known.
+        if not models or (year not in self.players and year not in self.models):
             return None
         predicted = np.zeros((len(keys), 2))
         stages = np.searchsorted(STAGES, keys[:, 2], side="right") - 1

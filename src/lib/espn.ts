@@ -13,7 +13,8 @@ export const NCAA_TOURNAMENT = '100'
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type J = any
 
-export type GameState = 'pre' | 'live' | 'final'
+/** 'off' is a canceled or postponed game: over as far as ESPN is concerned, but never played. */
+export type GameState = 'pre' | 'live' | 'final' | 'off'
 
 export interface TeamSide {
   id: string
@@ -341,13 +342,20 @@ function parseOdds(o: J, away: TeamSide, home: TeamSide): Odds | null {
   return anything == null ? null : odds
 }
 
+/** ESPN files called-off games under the same 'post' state as finished ones, but never marks them completed. */
+export function gameState(type: { state?: string; completed?: boolean }): GameState {
+  if (type.state === 'in') return 'live'
+  if (type.state !== 'post') return 'pre'
+  return type.completed === false ? 'off' : 'final'
+}
+
 function parseGame(ev: J): Game {
   const c = ev?.competitions?.[0] ?? {}
   const type = (c.status ?? ev?.status)?.type ?? {}
   const competitors: J[] = c.competitors ?? []
   const away = parseTeam(competitors.find((x) => x.homeAway === 'away') ?? competitors[competitors.length - 1])
   const home = parseTeam(competitors.find((x) => x.homeAway === 'home') ?? competitors[0])
-  const state: GameState = type.state === 'in' ? 'live' : type.state === 'post' ? 'final' : 'pre'
+  const state = gameState(type)
   const tv = (c.broadcasts ?? []).flatMap((b: J) => {
     const names = (b.names ?? []).filter((n: unknown) => typeof n === 'string')
     return names.length ? names : [b.media?.shortName].filter(Boolean)
@@ -393,15 +401,18 @@ export function secondsLeft(period: number, clock: number): number {
 /**
  * How long to wait before refetching these games: 20 seconds while any is live, otherwise until the
  * next tip-off (checking at least every half hour, and every minute once a start time has passed).
+ * A game without a start time is checked every half hour through its whole day.
  * Null when nothing is left to change.
  */
 export function refreshDelay(games: Game[], now = Date.now()): number | null {
   if (games.some((g) => g.state === 'live')) return 20_000
   const waits = games
     .filter((g) => g.state === 'pre' && g.date)
-    .map((g) => g.date!.getTime() - now)
-    // ESPN can leave a called-off game as upcoming forever; stop waiting for it.
-    .filter((wait) => wait > -6 * 3_600_000)
+    .map((g) => ({ wait: g.date!.getTime() - now, tbd: g.timeValid === false }))
+    // ESPN can leave a called-off game as upcoming forever; stop waiting for it. With no start time
+    // set, the date is only midnight Eastern on game day, so allow for a tip-off at the end of it.
+    .filter(({ wait, tbd }) => wait > (tbd ? -30 : -6) * 3_600_000)
+    .map(({ wait, tbd }) => (tbd && wait < 0 ? 30 * 60_000 : wait))
   return waits.length ? Math.min(30 * 60_000, Math.max(60_000, Math.min(...waits))) : null
 }
 
@@ -412,7 +423,8 @@ function parseShot(p: J): Shot | null {
   const { x, y } = p.coordinate ?? {}
   if (typeof x !== 'number' || typeof y !== 'number' || x < 0 || x > 50 || y < -5.25 || y > 88.75) return null
   const three = p.pointsAttempted === 3 || (p.pointsAttempted == null && /three point/i.test(text))
-  const close = !three && /lay\s?up|dunk|tip/i.test(`${p.type?.text ?? ''} ${text}`)
+  // Only the play's type: its text has names in it, like Dunkley and Tipler.
+  const close = !three && /lay\s?up|dunk|tip/i.test(p.type?.text ?? '')
   return { x, y, made: p.scoringPlay === true, points: three ? 3 : 2, close, playerId: str(p.participants?.[0]?.athlete?.id) }
 }
 
@@ -690,6 +702,7 @@ export async function gameLog(id: string, season: number | null): Promise<GameLo
 export function statusText(g: Game): string {
   if (g.state === 'live') return g.isHalftime ? 'Halftime' : g.detail
   if (g.state === 'final') return g.detail || 'Final'
+  if (g.state === 'off') return g.detail || 'Called off'
   return g.timeValid && g.date ? timeFormatter.format(g.date) : 'TBD'
 }
 
@@ -757,7 +770,7 @@ export function betResult(g: Game): BetResult | null {
 
 /** A ranked team trailing or beaten by a team ranked 3+ spots worse, or unranked. */
 export function isUpset(g: Game): boolean {
-  if (g.state === 'pre') return false
+  if (g.state === 'pre' || g.state === 'off') return false
   const a = Number(g.away.score)
   const h = Number(g.home.score)
   if (!Number.isFinite(a) || !Number.isFinite(h) || a === h) return false

@@ -25,7 +25,7 @@ const FILTERS = [
   { value: 'close', label: 'Close' },
 ] as const
 
-const STATE_ORDER = { live: 0, pre: 1, final: 2 }
+const STATE_ORDER = { live: 0, pre: 1, final: 2, off: 3 }
 
 const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
 
@@ -57,8 +57,8 @@ export function ScoresPage() {
   )
 
   // The scoreboard loses its odds at tip-off, so games under way or over get theirs separately.
-  const missingLines = data?.day != null && data.games.some((g) => g.state !== 'pre' && !g.odds)
-  const unfinished = data?.games.some((g) => g.state !== 'final')
+  const missingLines = data?.day != null && data.games.some((g) => (g.state === 'live' || g.state === 'final') && !g.odds)
+  const unfinished = data?.games.some((g) => g.state === 'pre' || g.state === 'live')
   const { data: started } = useResource(
     missingLines ? `lines|${data.day}|${group}` : null,
     () => lines(data!.day!, group),
@@ -88,7 +88,7 @@ export function ScoresPage() {
       (a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state] || (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0),
     )
     if (filter === 'top25') return sorted.filter((g) => g.away.rank != null || g.home.rank != null)
-    if (filter === 'close') return sorted.filter((g) => g.state !== 'pre' && (margin(g) ?? 99) <= 5)
+    if (filter === 'close') return sorted.filter((g) => (g.state === 'live' || g.state === 'final') && (margin(g) ?? 99) <= 5)
     if (filter === 'live') return sorted.filter((g) => g.state === 'live')
     return sorted
   }, [games, filter])

@@ -43,10 +43,13 @@ class DailyTests(TestCase):
             np.savez(path, **full.freeze(2013))
             with np.load(path) as f:
                 quick = Rosters.thaw(dict(f), {2013: players[2013]})
+                before = Rosters.thaw(dict(f), {})
         schools = data[2013]["schools"]
         expected = full.events(2013, schools)
         self.assertTrue(expected[1])
         self.assertEqual(quick.events(2013, schools), expected)
+        # Before anyone has played, the starting priors are the same.
+        self.assertEqual(before.events(2013, schools), (expected[0], []))
 
     def test_nothing_is_saved_after_tipoff(self):
         log = {}
@@ -128,6 +131,7 @@ class DailyTests(TestCase):
             for complete, now, age, expected in (
                 (True, NOW, 1, False),
                 (False, NOW, 1, True),
+                (False, NOW, 0.3, False),  # Incomplete results are retried hourly.
                 (True, NOW, 20, True),
                 (True, NOW + timedelta(hours=4), 5, False),
                 (True, afternoon, 7, True),

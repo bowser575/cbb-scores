@@ -32,7 +32,8 @@ FREE_RATE = 0.7
 RESULTS_ONLY = Settings(half_life=1e6, regression=1.5, pace_regression=5)
 
 
-def load_games(db):
+def load_games(db, starting=None):
+    """Every season with results, plus the starting one even if it only has a schedule."""
     seasons = {}
     for (
         year,
@@ -120,7 +121,7 @@ def load_games(db):
     venues, hosted = travel.load_places(db)
     for year, season in seasons.items():
         locate(season, travel.bases(season["schools"], year, hosted), venues)
-    return {k: v for k, v in seasons.items() if v["games"]}
+    return {k: v for k, v in seasons.items() if v["games"] or k == starting}
 
 
 def locate(season, homes, venues):

@@ -1662,7 +1662,7 @@ button.glass:active, a.glass:active { background: var(--highlight); }
 .score-card .gr-name { font-size: 16px; }
 .score-card .gr-rank { align-self: center; padding-bottom: 0; font-size: 11px; }
 .score-card .gr-score { font-size: 27px; font-weight: 750; padding-left: 12px; }
-.score-card.pre .gr-score { font-size: 22px; color: var(--label-3); }
+.score-card.pre .gr-score, .score-card.off .gr-score { font-size: 22px; color: var(--label-3); }
 .score-card-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; margin-top: 12px; border-top: 1px solid var(--sep); padding: 10px 0; color: var(--label-2); font-size: 11px; line-height: 1.5; }
 .score-card-bottom > span { overflow-wrap: anywhere; }
 .card-prediction { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 10px; padding: 9px 10px; border-radius: 6px; background: var(--accent-tint); font-size: 12px; line-height: 1.5; }

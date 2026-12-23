@@ -32,5 +32,6 @@ assert.deepEqual(rankConferences(parseModel({ ...raw, columns: raw.columns.slice
 
 const games = [game('1', '1', '2', 'final', true), game('2', '2', '1', 'final', true), game('10', '1', '3'), game('11', '2', '1'), game('99', '1', '7')]
 assert.deepEqual(projectRecord(games, '1', feed), { wins: 1, losses: 1, left: 2, unknown: 1, projWins: 2, projLosses: 2 })
+assert.deepEqual(projectRecord([...games, game('3', '1', '3', 'off')], '1', feed), projectRecord(games, '1', feed), 'A canceled game is not a loss')
 assert.equal(parseModel({ ...raw, projections: undefined }).projections.size, 0, 'A file without projections still loads')
 console.log('Model projections, ranks and record validation passed.')

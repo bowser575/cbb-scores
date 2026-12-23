@@ -7,6 +7,7 @@ import { formatChance } from '../lib/torvik'
 
 export function GameRow({ game, to, back, card = false, prediction }: { game: Game; to: string; back: string; card?: boolean; /** Our projection from the away team's side. */ prediction?: ReturnType<typeof projectionFor> }) {
   const upset = isUpset(game)
+  const played = game.state === 'live' || game.state === 'final'
   const line = lineLabel(game)
   const cover = betResult(game)?.cover
 
@@ -17,7 +18,7 @@ export function GameRow({ game, to, back, card = false, prediction }: { game: Ga
         <TeamLogo id={t.id} size={card ? 32 : 28} />
         <span className="gr-name">{t.name}</span>
         {t.rank && <span className="gr-rank">{t.rank}</span>}
-        {(card || game.state !== 'pre') && <span className="gr-score">{game.state === 'pre' ? '–' : t.score}</span>}
+        {(card || played) && <span className="gr-score">{played ? t.score : '–'}</span>}
       </div>
     )
   }
@@ -33,7 +34,7 @@ export function GameRow({ game, to, back, card = false, prediction }: { game: Ga
       </div>
       {side(game.away)}
       {side(game.home)}
-      {prediction && (
+      {prediction && game.state !== 'off' && (
         <div className="card-prediction">
           <span className="card-prediction-label">Our prediction</span>
           <span className="card-prediction-score">

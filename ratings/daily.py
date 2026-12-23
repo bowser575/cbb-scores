@@ -77,7 +77,7 @@ def rate(db, year, path=None):
         state = dict(f)
     if state["version"] != VERSION:
         raise SystemExit(f"The model changed. Run python -m ratings.daily freeze {year}.")
-    record = load_games(db)[year]
+    record = load_games(db, year)[year]
     venues, _ = travel.load_places(db)
     homes = dict(zip(state["home_id"].tolist(), state["home"].tolist()))
     locate(record, {t: p for t, p in homes.items() if t in record["schools"]}, venues)
@@ -97,7 +97,7 @@ def rate(db, year, path=None):
         record["games"], record["schools"], prior, tuple(state["base"].tolist()), CURRENT,
         updates, record["counts"], state["blend"].tolist(), record["trips"], record["bases"],
     )
-    return season, record, replay(season)[0]
+    return season, record, replay(season)[0] if season.games else []
 
 
 # ---------- picks and the log ----------
@@ -247,7 +247,8 @@ def publish(db, out, now, feed):
     today = now.astimezone(EASTERN).date()
     year, yesterday = season_of(today), (today - timedelta(days=1)).isoformat()
     season, record, forecasts = rate(db, year)
-    through = season.games[-1].day
+    # Nothing has been played before opening night.
+    through = season.games[-1].day if season.games else yesterday
     table = season.fit(max(through, yesterday))
     tips = tipoffs(db, year)
     schools = record["schools"]
