@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { longDate } from '../lib/format'
-import { formatStat, REGULAR, STAT_GROUPS, STATS, tier, type PlayerFeed, type PlayerStats } from '../lib/players'
+import { formatStat, REGULAR, STAT_GROUPS, STATS, throughDate, tier, type PlayerFeed, type PlayerStats } from '../lib/players'
 
 const ordinal = (n: number) => {
   const teen = n % 100 >= 11 && n % 100 <= 13
@@ -17,7 +17,7 @@ export function PlayerCard({ stats: p, feed }: { stats: PlayerStats; feed: Playe
         <h2>Advanced Stats</h2>
         <div className="pcard-tags">
           {p.role && <span className="pcard-role">{p.role}</span>}
-          <Link className="pcard-compare" to={`/${tab}/compare?a=${p.pid}`} state={{ back: p.name }}>Compare</Link>
+          <Link className="pcard-compare" to={`/${tab}/compare?a=${p.id}`} state={{ back: p.name }}>Compare</Link>
         </div>
       </div>
       <div className="pcard-groups">
@@ -48,7 +48,9 @@ export function PlayerCard({ stats: p, feed }: { stats: PlayerStats; feed: Playe
         {regular
           ? `Bars show the percentile among D-I players with at least ${REGULAR}% of their team's minutes; longer is better, except usage, which only shows how involved a player is. A dash means too few attempts to rank.`
           : `Not ranked: ${p.minPct.toFixed(1)}% of team minutes played, and rankings start at ${REGULAR}%.`}{' '}
-        Stats by <a href="https://barttorvik.com/playerstat.php" target="_blank" rel="noreferrer">Bart Torvik</a>, {longDate(new Date(feed.updatedAt))}.
+        Worked out from ESPN box scores via{' '}
+        <a href="https://github.com/sportsdataverse/sportsdataverse-data" target="_blank" rel="noreferrer">SportsDataverse</a>, for games between D-I teams through{' '}
+        {longDate(throughDate(feed))}. Box plus/minus is our own estimate, using Bart Torvik's team ratings.
       </p>
     </section>
   )

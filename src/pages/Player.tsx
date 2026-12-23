@@ -39,7 +39,7 @@ export function PlayerPage() {
   const p = bio.data
   const shown = season ?? log.data?.season ?? null
   const back = p?.name ?? 'Player'
-  // Torvik's file covers one season; a player with no games there has no card.
+  // The advanced stats cover one season; a player with no games there has no card.
   const advanced = feed && shown === feed.season ? feed.byId.get(id) : undefined
 
   return (

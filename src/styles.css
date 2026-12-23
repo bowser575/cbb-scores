@@ -1861,7 +1861,6 @@ button.glass:active, a.glass:active { background: var(--highlight); }
 .leader-row .pct { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; color: var(--label-2); }
 .leader-row .pct::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--tier); }
 .leader-extra { display: none; }
-.leader-row.unlinked::after { content: ''; width: 8px; flex-shrink: 0; }
 @media (min-width: 600px) { .leader-extra { display: flex; width: 56px; } }
 
 /* ---------- player comparison ---------- */

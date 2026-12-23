@@ -6,7 +6,7 @@ import { Empty, Headshot, Row, Section, Spinner, TeamLogo } from '../components/
 import { teamsById } from '../lib/directory'
 import { longDate } from '../lib/format'
 import { useResource } from '../lib/hooks'
-import { better, findPlayers, formatStat, headshotURL, playerFeed, REGULAR, STAT_GROUPS, STATS, type PlayerFeed, type PlayerStats, type StatKey } from '../lib/players'
+import { better, findPlayers, formatStat, headshotURL, playerFeed, REGULAR, STAT_GROUPS, STATS, throughDate, type PlayerFeed, type PlayerStats, type StatKey } from '../lib/players'
 
 type Slot = 'a' | 'b'
 const GROUPS: { name: string; stats: StatKey[] }[] = [{ name: 'Per game', stats: ['ppg', 'rpg', 'apg'] }, ...STAT_GROUPS]
@@ -19,13 +19,13 @@ export function ComparePage() {
   const { state } = useLocation()
   const [changing, setChanging] = useState<Slot | null>(null)
 
-  const find = (slot: Slot) => feed?.players.find((p) => p.pid === params.get(slot))
+  const find = (slot: Slot) => feed?.players.find((p) => p.id === params.get(slot))
   const a = find('a')
   const b = find('b')
   const picking: Slot | null = changing ?? (!a ? 'a' : !b ? 'b' : null)
   const choose = (p: PlayerStats) => {
     const next = new URLSearchParams(params)
-    next.set(picking!, p.pid)
+    next.set(picking!, p.id)
     // Choosing isn't a new screen: back still leaves the comparison.
     setParams(next, { replace: true, state, preventScrollReset: true })
     setChanging(null)
@@ -73,8 +73,8 @@ function Side({ p, active, onChange }: { p?: PlayerStats; active: boolean; onCha
     )
   return (
     <div className="cmp-side">
-      <Headshot key={p.pid} src={headshotURL(p)} />
-      {p.id ? <Link className="cmp-name" to={`/${tab}/player/${p.id}`} state={{ back: 'Compare' }}>{p.name}</Link> : <span className="cmp-name">{p.name}</span>}
+      <Headshot key={p.id} src={headshotURL(p)} />
+      <Link className="cmp-name" to={`/${tab}/player/${p.id}`} state={{ back: 'Compare' }}>{p.name}</Link>
       <span className="cmp-team"><TeamLogo id={p.team} size={18} />{teamsById.get(p.team)?.name ?? ''}</span>
       <span className="cmp-sub">{[p.year, p.height, p.role].filter(Boolean).join(' · ')}</span>
       <span className="cmp-sub">{p.gp} games · {p.mpg.toFixed(1)} min</span>
@@ -86,7 +86,7 @@ function Side({ p, active, onChange }: { p?: PlayerStats; active: boolean; onCha
 function Picker({ feed, other, current, onPick, onCancel }: { feed: PlayerFeed; other?: PlayerStats; current?: PlayerStats; onPick: (p: PlayerStats) => void; onCancel?: () => void }) {
   const [query, setQuery] = useState('')
   const term = query.trim()
-  // With nothing typed, offer the best players in the other player's role.
+  // With nothing typed, offer the best players at the other player's position.
   const pool = term ? findPlayers(feed.players, term) : feed.players.filter((p) => p.minPct >= 50 && (!other || p.role === other.role))
   const results = pool
     .filter((p) => p !== other && p !== current)
@@ -104,9 +104,9 @@ function Picker({ feed, other, current, onPick, onCancel }: { feed: PlayerFeed; 
         )}
       </div>
       {results.length ? (
-        <Section header={term ? 'Players' : other?.role ? `Top players in the same role: ${other.role}` : 'Top players'}>
+        <Section header={term ? 'Players' : other?.role ? `Top ${other.role.toLowerCase()}s` : 'Top players'}>
           {results.map((p) => (
-            <button key={p.pid} className="cmp-pick" onClick={() => onPick(p)}>
+            <button key={p.id} className="cmp-pick" onClick={() => onPick(p)}>
               <Row>
                 <TeamLogo id={p.team} size={28} />
                 <span className="stack">
@@ -149,7 +149,9 @@ function Comparison({ a, b, feed }: { a: PlayerStats; b: PlayerStats; feed: Play
         The better number is highlighted. Bars and the small numbers are percentiles among D-I players with at least {REGULAR}% of their team's minutes. Usage only shows how
         involved a player is, so neither side wins it. An empty bar means too few minutes or attempts to rank.
         {unranked.length > 0 && ` Not ranked: ${unranked.map((p) => `${p.name} (${p.minPct.toFixed(1)}% of minutes)`).join(', ')}.`}{' '}
-        Stats by <a href="https://barttorvik.com/playerstat.php" target="_blank" rel="noreferrer">Bart Torvik</a>, {longDate(new Date(feed.updatedAt))}.
+        Worked out from ESPN box scores via{' '}
+        <a href="https://github.com/sportsdataverse/sportsdataverse-data" target="_blank" rel="noreferrer">SportsDataverse</a>, for games between D-I teams through{' '}
+        {longDate(throughDate(feed))}. Box plus/minus is our own estimate, using Bart Torvik's team ratings.
       </p>
     </section>
   )

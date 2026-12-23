@@ -1,16 +1,16 @@
-/* Torvik's player stats, and how each player ranks among D-I regulars. */
+/* Advanced player stats (scripts/refresh-players.py), and how each player ranks among D-I regulars. */
 
 import { teamsById } from './directory'
 
 export interface PlayerStats {
-  pid: string
-  /** ESPN's id; empty when the player couldn't be matched. */
+  /** ESPN's id. */
   id: string
   name: string
   team: string
   conf: string
   year: string
   height: string
+  /** Guard, Forward or Center; empty when ESPN doesn't say. */
   role: string
   gp: number
   /** Share of the team's minutes played, 0 to 100. */
@@ -76,33 +76,32 @@ export const REGULAR = 25
 /** Shooting numbers need this many attempts per game to be ranked. */
 const ATTEMPTS = 1.5
 
-export const POSITIONS: Record<string, string[]> = {
-  Guards: ['Pure PG', 'Scoring PG', 'Combo G'],
-  Wings: ['Wing G', 'Wing F'],
-  Bigs: ['Stretch 4', 'PF/C', 'C'],
-}
+export const POSITIONS: Record<string, string> = { Guards: 'Guard', Forwards: 'Forward', Centers: 'Center' }
 
+/** SportsDataverse's conference ids. */
 const CONFERENCES: Record<string, string> = {
-  A10: 'Atlantic 10', AE: 'America East', Amer: 'American', B10: 'Big Ten', B12: 'Big 12', BE: 'Big East', BSky: 'Big Sky',
-  BSth: 'Big South', BW: 'Big West', CUSA: 'Conference USA', Horz: 'Horizon League', Ivy: 'Ivy League', MVC: 'Missouri Valley',
-  MWC: 'Mountain West', Metro: 'MAAC', OVC: 'Ohio Valley', P12: 'Pac-12', Pat: 'Patriot League', SB: 'Sun Belt', SC: 'SoCon',
-  Slnd: 'Southland', Sum: 'Summit League',
+  acc: 'ACC', 'america-east': 'America East', american: 'American', asun: 'Atlantic Sun', 'atlantic-10': 'Atlantic 10', 'big-12': 'Big 12',
+  'big-east': 'Big East', 'big-sky': 'Big Sky', 'big-south': 'Big South', 'big-ten': 'Big Ten', 'big-west': 'Big West', caa: 'CAA',
+  cusa: 'Conference USA', horizon: 'Horizon League', ivy: 'Ivy League', maac: 'MAAC', mac: 'MAC', meac: 'MEAC', 'mountain-west': 'Mountain West',
+  mvc: 'Missouri Valley', nec: 'NEC', ovc: 'Ohio Valley', 'pac-12': 'Pac-12', patriot: 'Patriot League', sec: 'SEC', socon: 'SoCon',
+  southland: 'Southland', summit: 'Summit League', 'sun-belt': 'Sun Belt', swac: 'SWAC', uac: 'UAC', wac: 'UAC', wcc: 'WCC',
 }
-export const conferenceName = (abbr: string) => CONFERENCES[abbr] ?? abbr
+export const conferenceName = (id: string) => CONFERENCES[id] ?? id
 
 export interface PlayerFeed {
   season: number
-  updatedAt: string
+  /** Date of the last games counted, YYYY-MM-DD. */
+  through: string
   players: PlayerStats[]
   byId: Map<string, PlayerStats>
   /** Where a player ranks in a stat, 1 to 99 with 99 best; null when unranked. */
   percentile: (p: PlayerStats, key: StatKey) => number | null
 }
 
-type Raw = { season: number; updatedAt: string; columns: string[]; players: (string | number | null)[][] }
+type Raw = { season: number; through: string; columns: string[]; players: (string | number | null)[][] }
 
 export function parsePlayers(raw: Raw): PlayerFeed {
-  if (!Array.isArray(raw.players) || !Array.isArray(raw.columns) || !Number.isFinite(Date.parse(raw.updatedAt))) throw new Error('Invalid player feed')
+  if (!Array.isArray(raw.players) || !Array.isArray(raw.columns) || !Number.isFinite(Date.parse(raw.through))) throw new Error('Invalid player feed')
   const at = new Map(raw.columns.map((c, i) => [c, i]))
   const attempts = new Map<PlayerStats, Partial<Record<StatKey, number>>>()
 
@@ -122,7 +121,7 @@ export function parsePlayers(raw: Raw): PlayerFeed {
     values.three = share('tpm', 'tpa')
     values.ft = share('ftm', 'fta')
     const p: PlayerStats = {
-      pid: text('pid'), id: text('id'), name: text('name'), team: text('team'), conf: text('conf'),
+      id: text('id'), name: text('name'), team: text('team'), conf: text('conf'),
       year: text('year'), height: text('height'), role: text('role'),
       gp: num('gp') ?? 0, minPct: num('minPct') ?? 0, mpg: num('mpg') ?? 0, values,
     }
@@ -156,9 +155,9 @@ export function parsePlayers(raw: Raw): PlayerFeed {
 
   return {
     season: raw.season,
-    updatedAt: raw.updatedAt,
+    through: raw.through,
     players,
-    byId: new Map(players.filter((p) => p.id).map((p) => [p.id, p])),
+    byId: new Map(players.map((p) => [p.id, p])),
     percentile: (p, key) => {
       if (!ranked(p, key)) return null
       const list = valuesFor(key)
@@ -196,7 +195,10 @@ export function findPlayers(players: PlayerStats[], query: string): PlayerStats[
   }) : []
 }
 
-export const headshotURL = (p: PlayerStats) => (p.id ? `https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/${p.id}.png` : null)
+export const headshotURL = (p: PlayerStats) => `https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/${p.id}.png`
+
+/** Noon keeps the date the same in every time zone. */
+export const throughDate = (feed: PlayerFeed) => new Date(`${feed.through}T12:00:00`)
 
 /** Five steps from poor to elite, for coloring a percentile. */
 export const tier = (pct: number, key: StatKey) =>

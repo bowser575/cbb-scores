@@ -6,9 +6,10 @@ on:
   workflow_dispatch:
   schedule:
     # Refresh Torvik's predictions (UTC): 08:17 = 3:17am EST / 4:17am EDT,
-    # 11:17 = 6:17am EST / 7:17am EDT (also retries a failed or skipped early run),
+    # 12:47 = 7:47am EST / 8:47am EDT (last night's player stats are out by then; also retries the early run),
     # 21:17 = 4:17pm EST / 5:17pm EDT (picks up same-day changes before evening tip-offs).
-    - cron: '17 8,11,21 * * *'
+    - cron: '17 8,21 * * *'
+    - cron: '47 12 * * *'
 
 permissions:
   contents: read
@@ -47,9 +48,9 @@ jobs:
         continue-on-error: true
       - if: steps.torvik.outcome == 'failure'
         run: echo "::warning::Torvik refresh failed; deploying the most recent earlier predictions"
-      # Asks Torvik at most once a day, however often this runs. Without it the site just hides player stats.
+      # Works out player stats from public box scores. Without them the site just hides those parts.
       - id: players
-        run: python scripts/refresh-players.py
+        run: pip install --quiet duckdb==2.0.1 && python scripts/refresh-players.py
         env:
           PLAYERS_HISTORY: ${{ runner.temp }}/torvik/players.json
         continue-on-error: true

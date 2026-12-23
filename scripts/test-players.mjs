@@ -9,10 +9,10 @@ const source = readFileSync(new URL('../src/lib/players.ts', import.meta.url), '
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText
 const { parsePlayers, better, findPlayers } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`)
 
-const columns = ['pid', 'name', 'team', 'gp', 'minPct', 'bpm', 'usg', 'to', 'tpm', 'tpa', 'efg', 'ts', 'twoa', 'fta']
+const columns = ['id', 'name', 'team', 'gp', 'minPct', 'bpm', 'usg', 'to', 'tpm', 'tpa', 'efg', 'ts', 'twoa', 'fta']
 const feed = parsePlayers({
   season: 2027,
-  updatedAt: '2026-12-22T12:00:00Z',
+  through: '2026-12-21',
   columns,
   players: [
     ['1', 'José Ábrego', '1', 10, 60, 5.04, 30, 10, 20, 50, 55, 60, 50, 30],

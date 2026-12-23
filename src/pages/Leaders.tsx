@@ -6,7 +6,7 @@ import { Empty, Menu, Row, Section, Spinner, TeamLogo } from '../components/ui'
 import { teamsById } from '../lib/directory'
 import { longDate } from '../lib/format'
 import { useResource, useStored } from '../lib/hooks'
-import { conferenceName, formatStat, playerFeed, POSITIONS, REGULAR, STATS, tier, type PlayerStats, type StatKey } from '../lib/players'
+import { conferenceName, formatStat, playerFeed, POSITIONS, REGULAR, STATS, throughDate, tier, type PlayerStats, type StatKey } from '../lib/players'
 
 const STAT_ITEMS = (Object.keys(STATS) as StatKey[]).map((key) => ({ value: key, label: STATS[key].label }))
 const POSITION_ITEMS = [{ value: 'all', label: 'All positions' }, ...Object.keys(POSITIONS).map((p) => ({ value: p, label: p }))]
@@ -25,7 +25,7 @@ let lastShown = PAGE
 
 export function Leaders({ switcher }: { switcher: ReactNode }) {
   const [stored, setStat] = useStored<StatKey>('leaders-stat', 'bpm')
-  const [conference, setConference] = useStored('leaders-conference', 'all')
+  const [storedConference, setConference] = useStored('leaders-conference', 'all')
   const [position, setPosition] = useStored('leaders-position', 'all')
   const [minutes, setMinutes] = useStored('leaders-minutes', 50)
   const [query, setQueryState] = useState(lastQuery)
@@ -46,13 +46,15 @@ export function Leaders({ switcher }: { switcher: ReactNode }) {
     [feed],
   )
 
+  const conference = conferences.some((c) => c.value === storedConference) ? storedConference : 'all'
+
   // Ranks are worked out before the name search, so finding a player shows the real place.
   const ranked = useMemo(() => {
     if (!feed) return []
-    const roles = POSITIONS[position]
+    const role = POSITIONS[position]
     const sign = STATS[stat].low ? 1 : -1
     return feed.players
-      .filter((p) => p.minPct >= minutes && (conference === 'all' || p.conf === conference) && (!roles || roles.includes(p.role)) && feed.percentile(p, stat) != null)
+      .filter((p) => p.minPct >= minutes && (conference === 'all' || p.conf === conference) && (!role || p.role === role) && feed.percentile(p, stat) != null)
       .sort((a, b) => sign * (a.values[stat]! - b.values[stat]!) || b.minPct - a.minPct)
       .map((p, i) => ({ p, rank: i + 1 }))
   }, [feed, stat, conference, position, minutes])
@@ -67,7 +69,7 @@ export function Leaders({ switcher }: { switcher: ReactNode }) {
   const extras = EXTRAS.filter((k) => k !== stat)
 
   return (
-    <Page title="Players" subtitle={feed ? `Updated ${longDate(new Date(feed.updatedAt))}` : ' '} large>
+    <Page title="Players" subtitle={feed ? `Games through ${longDate(throughDate(feed))}` : ' '} large>
       {switcher}
       {feed ? (
         <>
@@ -109,7 +111,7 @@ export function Leaders({ switcher }: { switcher: ReactNode }) {
                 <span className="trank-num leader-main">{STATS[stat].short}</span>
               </div>
               {matches.slice(0, shown).map(({ p, rank }) => (
-                <LeaderRow key={p.pid} p={p} rank={rank} stat={stat} extras={extras} pct={feed.percentile(p, stat)} />
+                <LeaderRow key={p.id} p={p} rank={rank} stat={stat} extras={extras} pct={feed.percentile(p, stat)} />
               ))}
             </Section>
           ) : (
@@ -121,8 +123,9 @@ export function Leaders({ switcher }: { switcher: ReactNode }) {
             </button>
           )}
           <p className="torvik-credit">
-            Stats by <a href="https://barttorvik.com/playerstat.php" target="_blank" rel="noreferrer">Bart Torvik</a>. The number under each value is its
-            percentile among D-I players with at least {REGULAR}% of their team's minutes.
+            The number under each value is its percentile among D-I players with at least {REGULAR}% of their team's minutes. Worked out from ESPN box scores
+            via <a href="https://github.com/sportsdataverse/sportsdataverse-data" target="_blank" rel="noreferrer">SportsDataverse</a>, for games between D-I
+            teams. Box plus/minus is our own estimate, using Bart Torvik's team ratings.
           </p>
         </>
       ) : error ? (
@@ -136,7 +139,7 @@ export function Leaders({ switcher }: { switcher: ReactNode }) {
 
 function LeaderRow({ p, rank, stat, extras, pct }: { p: PlayerStats; rank: number; stat: StatKey; extras: StatKey[]; pct: number | null }) {
   return (
-    <Row to={p.id ? `/rankings/player/${p.id}` : undefined} state={{ back: 'Players' }} className={`trank-row leader-row ${p.id ? '' : 'unlinked'}`}>
+    <Row to={`/rankings/player/${p.id}`} state={{ back: 'Players' }} className="trank-row leader-row">
       <span className="rank-number"><span className="sr-only">Rank </span>{rank}</span>
       <TeamLogo id={p.team} size={28} />
       <span className="trank-team stack">
