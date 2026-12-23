@@ -2,21 +2,21 @@
 
 Men's college basketball scores, rankings, and teams — a responsive React scoreboard with ESPN team logos and a restrained orange accent.
 
-Scores come straight from ESPN's public site API in the browser; there's no backend. Bart Torvik predictions are fetched during deployment and served as a cached static file.
+Scores come straight from ESPN's public site API in the browser; there's no backend. Our own ratings and predictions come from a file that a scheduled job publishes, and Bart Torvik's ratings are fetched during deployment and served as a cached static file.
 
 ## Features
 
 - **Scores** — any game day of the season via the date strip or calendar; filter by All / Live / Top 25 / Close; any conference or the NCAA Tournament. Live games refresh every 20 seconds.
-- **Torvik predictions** — projected scores and the favored team's win probability on matching scoreboard cards, labeled separately from sportsbook odds. Includes source attribution and the cache fetch time.
-- **Game** — line score, venue/TV, box score per team, team stat comparison, play-by-play (all or scoring only), and a shot chart for each team or player (where ESPN has shot locations). Projected scores from the betting line before tip-off; upsets are flagged.
+- **Predictions** — our model's projected score and the favored team's win probability on scoreboard cards, separate from sportsbook odds. Finished games keep the pick saved before tip-off; games before December 23, 2026 have none.
+- **Game** — line score, venue/TV, box score per team, team stat comparison, play-by-play (all or scoring only), and a shot chart for each team or player (where ESPN has shot locations). Projected scores from our model (or the betting line) before tip-off; upsets are flagged.
 - **Odds** — ESPN's sportsbook line on every game that has one: the spread on each score row (with who covered once it's final; the scoreboard drops its odds at tip-off, so those lines come from ESPN's score-ticker feed), and on the game page the spread, total and moneyline with their prices, where the line opened, and the winning side of each bet once the game ends.
-- **Game flow and win probability** — a score-margin chart from the play-by-play (hover for the score at any moment), with a Win % view. Before and during games, a win probability bar starts from Torvik's pregame chance (or the betting line when Torvik has none) and updates with the score and time left. Games with neither use ESPN's own live estimate.
+- **Game flow and win probability** — a score-margin chart from the play-by-play (hover for the score at any moment), with a Win % view. Before and during games, a win probability bar starts from our model's pregame chance (or the betting line when it has none) and updates with the score and time left. Games with neither use ESPN's own live estimate.
 - **Players** — tap a name in a box score or roster for a player's bio, season averages, game log for any season, and career averages. This season's card adds advanced stats with each one's percentile among D-I regulars.
 - **Player leaderboard** — Rankings → Players sorts everyone by any of those stats, filtered by position, conference and minutes, with search.
 - **Compare players** — two players side by side in every stat, from the leaderboard or any player card. The address holds both, so it can be shared.
-- **Rankings** — AP and Coaches polls with movement and others receiving votes, plus a T-Rank view with adjusted offense, defense and tempo, sortable by each, and "Overrated / Underrated by AP" sorts that rank the biggest gaps between the AP poll and T-Rank.
+- **Rankings** — opens on our own HoopsDB ratings. Also has the AP and Coaches polls with movement and others receiving votes, plus a T-Rank view with adjusted offense, defense and tempo, sortable by each, and "Overrated / Underrated by AP" sorts that rank the biggest gaps between the AP poll and T-Rank.
 - **Standings** — every conference's standings for any season: conference record, games behind, overall, home/away and streak. Opens on your first starred team's conference.
-- **Teams** — searchable list of every D-I team; schedule and roster for any season back to 2002–03. Upcoming games show Torvik's projected score and win chance, and the team header shows T-Rank ratings and a projected final record (wins so far plus the sum of Torvik's win chances in games left). Star a team to pin its games to the top of Scores (saved in the browser).
+- **Teams** — searchable list of every D-I team; schedule and roster for any season back to 2002–03. Upcoming games show our model's projected score and win chance, and the team header shows our ratings with national ranks and a projected final record (wins so far plus the sum of our win chances in games left). Star a team to pin its games to the top of Scores (saved in the browser).
 
 Phones get a bottom tab bar; wide screens get branded top navigation and a two-column scoreboard. Light and dark mode follow the system.
 
@@ -49,7 +49,7 @@ Data comes from `https://barttorvik.com/{season}_super_sked.json` (game predicti
 
 Torvik's firewall blocks data-center IPs, including GitHub's runners, but allows requests whose User-Agent contains `cbbscores.app` (arranged with Bart Torvik), so keep that string in `USER_AGENT`. As a fallback, `scripts/update-torvik.sh` refreshes the cache from a home machine and pushes it (which redeploys); it refuses to run with local changes and pushes nothing if the fetch fails.
 
-Live win probability treats the final margin as normal with an 11-point standard deviation: Torvik's pregame chance becomes an expected margin, a shrinking share of it is added to the current lead, and the uncertainty shrinks with the time left. How fast each fades was fitted on 4,759 games from 2025–26 with closing lines. On 218 December 2026 games it was about as accurate as ESPN's estimate (Brier score 0.0956 vs. 0.0950). Verify ingestion, matchup matching and the win probability model with `python scripts/test-torvik.py` and `node scripts/test-torvik.mjs`.
+Live win probability treats the final margin as normal with an 11-point standard deviation: our pregame chance becomes an expected margin, a shrinking share of it is added to the current lead, and the uncertainty shrinks with the time left. How fast each fades was fitted on 4,759 games from 2025–26 with closing lines. On 218 December 2026 games it was about as accurate as ESPN's estimate (Brier score 0.0956 vs. 0.0950). Verify ingestion, matchup matching and the win probability model with `python scripts/test-torvik.py` and `node scripts/test-torvik.mjs`.
 
 ## Player stats
 
@@ -77,7 +77,7 @@ src/
 
 ## HoopsDB ratings and picks
 
-Rankings → HoopsDB shows our own [ratings model](ratings/RATINGS.md) and its picks for the next few days beside Torvik's. The **Update ratings** workflow keeps them current. It publishes `ratings.json` and one file of picks per day to the `ratings-data` branch, which the site reads directly, so updates need no deploy.
+Rankings → HoopsDB shows our own [ratings model](ratings/RATINGS.md) and its picks for the next few days beside Torvik's. The **Update ratings** workflow keeps them current. It publishes `ratings.json` and one file of picks per day to the `ratings-data` branch, which the site reads directly, so updates need no deploy. `ratings.json` also holds a projection for every game left this season and the last saved pick for games already played. Raise `FORMAT` in [ratings/due.py](ratings/due.py) when its shape changes, so a push to main updates it right away.
 
 It updates about twice a day from November to April: once last night's box scores are published, usually just after 8am Eastern, and again after 3pm. GitHub starts scheduled jobs hours late, so it is scheduled every 20 minutes and [ratings/due.py](ratings/due.py) stops the runs that aren't needed. Each update fetches Torvik's bulk file once.
 

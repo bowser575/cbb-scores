@@ -18,7 +18,7 @@ import numpy as np
 from . import travel
 from .archive import sync
 from .build import DATABASE, HERE, build
-from .due import EASTERN
+from .due import EASTERN, FORMAT
 from .ratings import CURRENT, Prior, Season
 from .ratings_api import team_rows
 from .replay import VERSION, load_games, locate, replay, walk
@@ -166,6 +166,19 @@ def save_picks(log, games, now, through):
     return added
 
 
+def projections(fresh, tips, logs, now):
+    """{game: [home team, home score, away score, home chance]}. Games under way or
+    over keep their last pick from before tip-off, or have none."""
+    saved = {
+        int(gid): [entry["home"], *entry["picks"][-1]["ours"]]
+        for log in logs.values()
+        for gid, entry in log.items()
+    }
+    return saved | {
+        gid: row for gid, row in fresh.items() if gid in tips and not_started(tips[gid], now)
+    }
+
+
 def grade(logs, finals):
     """Compare both on each finished game's last pregame picks. finals maps
     (day, game) to the home margin."""
@@ -220,10 +233,14 @@ def publish(db, out, now, feed):
     table = season.fit(max(through, yesterday))
     tips = tipoffs(db, year)
     schools = record["schools"]
-    games, last = [], (today + timedelta(days=AHEAD - 1)).isoformat()
+    games, fresh = [], {}
+    last = (today + timedelta(days=AHEAD - 1)).isoformat()
     for gid, day, h, a, neutral, trip in record["schedule"]:
-        if today.isoformat() <= day <= last and gid in tips:
-            f = table.predict(h, a, neutral, trip)
+        if day < today.isoformat():
+            continue
+        f = table.predict(h, a, neutral, trip)
+        fresh[gid] = [h, f.home, f.away, f.probability]
+        if day <= last and gid in tips:
             games.append({
                 "id": gid, "day": day, "tip": tips[gid], "home": h, "away": a,
                 "neutral": bool(neutral),
@@ -249,6 +266,7 @@ def publish(db, out, now, feed):
     rows = sorted(team_rows(season, table, schools, forecasts, through), key=lambda t: t["rank"])
     ready = results_in(db, yesterday)
     summary = {
+        "format": FORMAT,
         "season": year,
         "updatedAt": now.isoformat(timespec="seconds"),
         "through": through,
@@ -261,6 +279,12 @@ def publish(db, out, now, feed):
         "columns": ["id", "rank", "change", "off", "def", "net", "tempo", "wins", "losses"],
         "games": [
             {**g, "tip": g["tip"][0].isoformat() if g["tip"][1] else None} for g in games
+        ],
+        # Every game left, and past games with a saved pick:
+        # [game, home team, home score, away score, home chance].
+        "projections": [
+            [gid, home, round(h, 1), round(a, 1), round(p, 3)]
+            for gid, (home, h, a, p) in sorted(projections(fresh, tips, logs, now).items())
         ],
         "record": grade(logs, finals),
     }

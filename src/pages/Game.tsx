@@ -25,7 +25,8 @@ import {
   type TeamSide,
 } from '../lib/espn'
 import { useResource } from '../lib/hooks'
-import { pregameHomeChance, torvikPredictions } from '../lib/torvik'
+import { modelFeed, projectionFor } from '../lib/model'
+import { pregameHomeChance } from '../lib/torvik'
 
 type Tab = 'box' | 'team' | 'shots' | 'plays'
 
@@ -34,13 +35,14 @@ export function GamePage() {
   const { data, error, reload } = useResource(`game|${id}`, () => summary(id), (s) => refreshDelay([s.game]))
   const [tab, setTab] = useState<Tab>('box')
   const [showProjection, setShowProjection] = useState(false)
-  const { data: feed } = useResource('torvik', torvikPredictions)
+  const { data: feed } = useResource('model', modelFeed)
 
   const g = data?.game
   const title = g ? `${g.away.name} ${g.neutral ? 'vs' : '@'} ${g.home.name}` : ''
-  const proj = g?.state === 'pre' ? projection(g) : null
+  const ours = g ? projectionFor(g, g.home.id, feed) : null
+  const proj = g?.state === 'pre' ? (ours ? { home: ours.score, away: ours.oppScore } : projection(g)) : null
   const started = g && !(g.state === 'pre' && Object.keys(data.boxes).length === 0)
-  const pregame = g ? pregameHomeChance(g, feed) : null
+  const pregame = g ? pregameHomeChance(g, ours?.chance) : null
   const awayChance = g && data ? awayChanceNow(g, data.plays, pregame?.chance ?? null) : null
 
   return (

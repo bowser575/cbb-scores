@@ -39,7 +39,7 @@ jobs:
           path: ${{ runner.temp }}/torvik
           key: torvik-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: torvik-
-      - run: python scripts/test-torvik.py && python scripts/test-players.py && node scripts/test-torvik.mjs && node scripts/test-players.mjs
+      - run: python scripts/test-torvik.py && python scripts/test-players.py && node scripts/test-torvik.mjs && node scripts/test-players.mjs && node scripts/test-model.mjs
       # A failed fetch must not block deploys; the script leaves the newest earlier feed in place.
       - id: torvik
         run: python scripts/refresh-torvik.py

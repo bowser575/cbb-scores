@@ -1,9 +1,5 @@
 import type { Game } from './espn'
 
-export interface Prediction {
-  teams: Record<string, { score: number; winProbability: number }>
-}
-
 /** Torvik's adjusted efficiencies: points per 100 possessions against an average D-I team. */
 export interface Rating {
   rank: number
@@ -18,38 +14,15 @@ export interface Rating {
 export interface TorvikFeed {
   season?: number
   updatedAt: string
-  games: Record<string, Prediction>
   ratings?: Record<string, Rating>
 }
 
-export async function torvikPredictions(): Promise<TorvikFeed> {
+export async function torvikRatings(): Promise<TorvikFeed> {
   const response = await fetch(`${import.meta.env.BASE_URL}data/torvik.json`, { cache: 'no-cache' })
-  if (!response.ok) throw new Error('Torvik predictions unavailable')
+  if (!response.ok) throw new Error('Torvik ratings unavailable')
   const feed = await response.json()
-  if (!feed.games || !Number.isFinite(Date.parse(feed.updatedAt))) throw new Error('Invalid Torvik feed')
+  if (!Number.isFinite(Date.parse(feed.updatedAt))) throw new Error('Invalid Torvik feed')
   return feed
-}
-
-// Torvik schedules use US game dates; UTC and the viewer's local date can differ.
-const gameDay = new Intl.DateTimeFormat('en-US', {
-  timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
-})
-
-export function predictionFor(game: Game, feed?: TorvikFeed): Prediction | undefined {
-  if (!game.date || !feed) return undefined
-  const parts = gameDay.formatToParts(game.date)
-  const day = ['year', 'month', 'day'].map((type) => parts.find((p) => p.type === type)?.value).join('')
-  const key = [day, ...[game.away.id, game.home.id].sort()].join('|')
-  const prediction = feed.games[key]
-  if (!prediction) return undefined
-  // An invalid/stale feed must never take down the ESPN scoreboard.
-  for (const id of [game.away.id, game.home.id]) {
-    const team = prediction.teams?.[id]
-    if (!team || !Number.isFinite(team.score) || team.score <= 0 ||
-      // Torvik rewrites a finished game's chance to exactly 0 or 1. That's the result, not a prediction.
-      !Number.isFinite(team.winProbability) || team.winProbability <= 0 || team.winProbability >= 1) return undefined
-  }
-  return prediction
 }
 
 /* ---------- win probability ---------- */
@@ -88,10 +61,9 @@ const inverseNormal = (p: number) => {
 /** A chance as a whole percent, without rounding a long shot to a flat 0% or 100%. */
 export const formatChance = (p: number) => (p < 0.005 ? '<1%' : p > 0.995 ? '>99%' : `${Math.round(p * 100)}%`)
 
-/** The home team's pregame chance: Torvik's when the feed has the game, else implied by the betting line. */
-export function pregameHomeChance(game: Game, feed?: TorvikFeed): { chance: number; source: 'torvik' | 'line' } | null {
-  const prediction = predictionFor(game, feed)
-  if (prediction) return { chance: prediction.teams[game.home.id].winProbability, source: 'torvik' }
+/** The home team's pregame chance: our model's when it has the game, else implied by the betting line. */
+export function pregameHomeChance(game: Game, ours?: number): { chance: number; source: 'model' | 'line' } | null {
+  if (ours != null) return { chance: ours, source: 'model' }
   const spread = game.odds?.spread
   if (spread != null) return { chance: normal(-spread / MARGIN_SD), source: 'line' }
   return null

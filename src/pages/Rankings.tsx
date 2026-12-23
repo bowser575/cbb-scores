@@ -7,15 +7,15 @@ import { polls, type Poll, type RankedTeam } from '../lib/espn'
 import { longDate } from '../lib/format'
 import { useResource, useStored } from '../lib/hooks'
 import { modelFeed } from '../lib/model'
-import { torvikPredictions, type Rating, type TorvikFeed } from '../lib/torvik'
+import { torvikRatings, type Rating, type TorvikFeed } from '../lib/torvik'
 import { Leaders } from './Leaders'
 import { Model } from './Model'
 
 const POLLS = [
+  { value: 'model', label: 'HoopsDB' },
   { value: 'ap', label: 'AP Top 25' },
   { value: 'usa', label: 'Coaches Poll' },
   { value: 'trank', label: 'T-Rank' },
-  { value: 'model', label: 'HoopsDB' },
 ]
 
 export function RankingsPage() {
@@ -37,14 +37,14 @@ export function RankingsPage() {
 }
 
 function TeamRankings({ switcher }: { switcher: ReactNode }) {
-  const [pollType, setPollType] = useStored('poll', 'ap')
+  const [pollType, setPollType] = useStored('rankings-list', 'model')
   const { data, error, reload } = useResource('polls', polls)
   const trank = pollType === 'trank'
-  const torvik = useResource(trank ? 'torvik' : null, torvikPredictions)
+  const torvik = useResource(trank ? 'torvik' : null, torvikRatings)
   const ownModel = pollType === 'model'
   const model = useResource(ownModel ? 'model' : null, modelFeed)
   const poll = trank || ownModel ? undefined : (data?.find((p) => p.type === pollType) ?? data?.[0])
-  const label = POLLS.find((p) => p.value === pollType)?.label ?? 'AP Top 25'
+  const label = POLLS.find((p) => p.value === pollType)?.label ?? 'HoopsDB'
   const fetched = trank ? torvik.data : ownModel ? model.data : undefined
   const updated = fetched ? new Date(fetched.updatedAt) : (poll?.date ?? null)
 

@@ -4,17 +4,8 @@ import ts from 'typescript'
 
 const source = readFileSync(new URL('../src/lib/torvik.ts', import.meta.url), 'utf8')
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext } }).outputText
-const { predictionFor, liveHomeChance, pregameHomeChance, formatChance } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`)
-const prediction = { teams: { '41': { score: 81.7, winProbability: .6 }, '2390': { score: 78.8, winProbability: .4 } } }
-const feed = { updatedAt: '2026-11-02T12:00:00Z', games: { '20261102|2390|41': prediction } }
-const game = { date: new Date('2026-11-03T01:00:00Z'), away: { id: '41' }, home: { id: '2390' } }
-assert.equal(predictionFor(game, feed), prediction, 'UTC midnight must match the Eastern game date')
-assert.equal(predictionFor({ ...game, away: game.home, home: game.away }, feed), prediction, 'Neutral site ordering must not swap team predictions')
-assert.equal(predictionFor({ ...game, date: new Date('2026-11-04T01:00:00Z') }, feed), undefined)
-assert.equal(predictionFor(game), undefined)
-const settled = { teams: { '41': { score: 81.7, winProbability: 1 }, '2390': { score: 78.8, winProbability: 0 } } }
-assert.equal(predictionFor(game, { ...feed, games: { '20261102|2390|41': settled } }), undefined, 'A finished game\'s result is not a prediction')
-assert.equal(predictionFor(game, { ...feed, games: { '20261102|2390|41': { teams: {} } } }), undefined)
+const { liveHomeChance, pregameHomeChance, formatChance } = await import(`data:text/javascript;base64,${Buffer.from(compiled).toString('base64')}`)
+const game = { away: { id: '41' }, home: { id: '2390' } }
 
 const near = (actual, expected, message) => assert.ok(Math.abs(actual - expected) < 0.005, `${message}: ${actual}`)
 near(liveHomeChance(0.64, 0, 2400), 0.64, 'Tip-off keeps the pregame chance')
@@ -23,7 +14,7 @@ assert.ok(liveHomeChance(0.64, -10, 1200) < 0.2, 'Down 10 at half is a long shot
 assert.ok(liveHomeChance(0.5, 3, 30) > 0.85, 'Up 3 with 30 seconds left is a strong favorite')
 assert.equal(liveHomeChance(0.1, 1, 0), 1, 'Leading at the buzzer wins')
 assert.equal(liveHomeChance(0.9, 0, 0), 0.5, 'Tied at the buzzer is a coin flip for overtime')
-assert.equal(pregameHomeChance(game, feed).chance, 0.4, 'Torvik chance is for the home team')
+assert.deepEqual(pregameHomeChance({ ...game, odds: { spread: -7 } }, 0.4), { chance: 0.4, source: 'model' }, 'Our chance comes before the line')
 near(pregameHomeChance({ ...game, odds: { spread: 0 } }).chance, 0.5, 'A pick-em line is even')
 assert.ok(pregameHomeChance({ ...game, odds: { spread: -7 } }).chance > 0.7, 'Home favorite by the line')
 assert.equal(pregameHomeChance({ ...game, odds: null }), null)
@@ -41,4 +32,4 @@ assert.equal(espn.refreshDelay([at('final', -200), at('pre', 10), at('pre', 60)]
 assert.equal(espn.refreshDelay([at('pre', 600)], now), 1_800_000, 'Checks at least every half hour')
 assert.equal(espn.refreshDelay([at('pre', -5)], now), 60_000, 'A late tip-off is checked every minute')
 assert.equal(espn.refreshDelay([at('final', -200), at('pre', -600)], now), null, 'Nothing left to change')
-console.log('Torvik matchup/date, win probability and refresh timing validation passed.')
+console.log('Win probability and refresh timing validation passed.')

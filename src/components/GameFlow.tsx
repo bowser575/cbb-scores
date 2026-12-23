@@ -27,7 +27,7 @@ function leftAfter(t: number): number {
 /** The away team's live chance: from the header clock while live, else after the last play. */
 export function awayChanceNow(game: Game, plays: Play[], pregameHome: number | null): number | null {
   if (pregameHome == null) {
-    // No Torvik prediction or betting line to start from: use ESPN's estimate, if it has one.
+    // No prediction of ours or betting line to start from: use ESPN's estimate, if it has one.
     const last = game.state === 'pre' ? undefined : [...plays].reverse().find((p) => p.homeChance != null)
     return last ? 1 - last.homeChance! : null
   }
@@ -179,7 +179,7 @@ export function GameFlow({ game, plays, pregameHome }: { game: Game; plays: Play
 }
 
 /** Each team's chance as a split bar, before tip-off and while live. */
-export function WinChance({ game, awayChance, source }: { game: Game; awayChance: number; source: 'torvik' | 'line' | 'espn' }) {
+export function WinChance({ game, awayChance, source }: { game: Game; awayChance: number; source: 'model' | 'line' | 'espn' }) {
   const away = formatChance(awayChance)
   const home = formatChance(1 - awayChance)
   const style = { '--away': `#${game.away.color}`, '--home': `#${game.home.color}`, '--split': `${awayChance * 100}%` } as CSSProperties
@@ -187,9 +187,9 @@ export function WinChance({ game, awayChance, source }: { game: Game; awayChance
     source === 'espn'
       ? "ESPN's live estimate"
       : game.state === 'live'
-      ? `Live estimate from ${source === 'torvik' ? "Torvik's pregame odds" : 'the pregame line'}, the score and time left`
-      : source === 'torvik'
-        ? 'Torvik pregame prediction'
+      ? `Live estimate from ${source === 'model' ? 'our pregame prediction' : 'the pregame line'}, the score and time left`
+      : source === 'model'
+        ? 'Our pregame prediction'
         : 'Implied by the betting line'
   return (
     <section className="card win-chance" style={style}>

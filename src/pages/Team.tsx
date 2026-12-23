@@ -7,7 +7,8 @@ import { splitName, teamsById } from '../lib/directory'
 import { hasPlayerPage, refreshDelay, roster, schedule, statusText, type Game, type Roster, type TeamSchedule } from '../lib/espn'
 import { monthDay, Season } from '../lib/format'
 import { useFavorites, useResource } from '../lib/hooks'
-import { formatChance, predictionFor, torvikPredictions, type TorvikFeed } from '../lib/torvik'
+import { modelFeed, projectionFor, projectRecord, signed, teamRating, type ModelFeed } from '../lib/model'
+import { formatChance } from '../lib/torvik'
 
 type Tab = 'schedule' | 'roster'
 
@@ -21,8 +22,8 @@ export function TeamPage() {
 
   const sched = useResource(`schedule|${id}|${season}`, () => schedule(id, season), (s) => refreshDelay(s.games))
   const ros = useResource(tab === 'roster' ? `roster|${id}|${season}` : null, () => roster(id, season))
-  const { data: feed } = useResource('torvik', torvikPredictions)
-  const torvik = feed && (feed.season == null || feed.season === season) ? feed : undefined
+  const { data: feed } = useResource('model', modelFeed)
+  const model = feed?.season === season ? feed : undefined
 
   const title = info?.name ?? 'Team'
   const names = info ? splitName(info) : null
@@ -61,7 +62,7 @@ export function TeamPage() {
         <div className="team-sub">{subtitle}</div>
       </section>
 
-      <TorvikOutlook schedule={sched.data} teamId={id} feed={torvik} />
+      <Outlook schedule={sched.data} teamId={id} feed={model} />
 
       <div className="controls">
         <Segmented
@@ -76,7 +77,7 @@ export function TeamPage() {
       </div>
 
       {tab === 'schedule' ? (
-        <ScheduleList result={sched} teamId={id} season={season} navTab={navTab} back={title} feed={torvik} />
+        <ScheduleList result={sched} teamId={id} season={season} navTab={navTab} back={title} feed={model} />
       ) : (
         <RosterList key={`${id}|${season}`} result={ros} season={season} navTab={navTab} back={title} />
       )}
@@ -96,76 +97,37 @@ function teamSubtitle(s: TeamSchedule | undefined, teamId: string): string | nul
   return parts.length ? parts.join(' · ') : null
 }
 
-/** The team's chance in a game, from Torvik's feed. */
-function chanceIn(game: Game, teamId: string, feed?: TorvikFeed) {
-  const prediction = predictionFor(game, feed)
-  if (!prediction) return null
-  const me = prediction.teams[teamId]
-  const opp = prediction.teams[game.home.id === teamId ? game.away.id : game.home.id]
-  return me && opp ? { chance: me.winProbability, score: Math.round(me.score), oppScore: Math.round(opp.score) } : null
-}
-
-/** T-Rank ratings and a projected final record: wins so far plus Torvik's win chance in every game left. */
-function TorvikOutlook({ schedule: s, teamId, feed }: { schedule?: TeamSchedule; teamId: string; feed?: TorvikFeed }) {
-  const rating = feed?.ratings?.[teamId]
+/** Our ratings for the team and a projected final record. */
+function Outlook({ schedule: s, teamId, feed }: { schedule?: TeamSchedule; teamId: string; feed?: ModelFeed }) {
   if (!feed || !s) return null
-  let wins = 0
-  let losses = 0
-  let projected = 0
-  let left = 0
-  let unknown = 0
-  for (const g of s.games) {
-    const me = g.home.id === teamId ? g.home : g.away
-    if (g.state === 'final') {
-      if (me.winner) wins++
-      else losses++
-      continue
-    }
-    const c = chanceIn(g, teamId, feed)
-    if (!c) {
-      unknown++
-      continue
-    }
-    projected += c.chance
-    left++
-  }
-  if (!rating && !left) return null
-  const projWins = Math.round(wins + projected)
-  const projLosses = wins + losses + left - projWins
+  const rating = teamRating(feed, teamId)
+  if (!rating) return null
+  const { wins, losses, left, unknown, projWins, projLosses } = projectRecord(s.games, teamId, feed)
+  const stats: [label: string, value: string, rank?: number][] = [
+    ['HoopsDB rank', `#${rating.rank}`],
+    ...(left > 0 ? [['Projected', `${projWins}–${projLosses}`] as [string, string]] : []),
+    ['Net rating', signed(rating.net)],
+    ['Offense', rating.off.toFixed(1), rating.offRank],
+    ['Defense', rating.def.toFixed(1), rating.defRank],
+    ['Tempo', rating.tempo.toFixed(1), rating.tempoRank],
+  ]
 
   return (
-    <section className="card torvik-outlook">
-      {left > 0 && (
-        <div className="outlook-stat">
-          <span className="outlook-value num">{projWins}–{projLosses}</span>
-          <span className="outlook-label">Projected record</span>
+    <section className="card torvik-outlook team-outlook">
+      {stats.map(([label, value, rank]) => (
+        <div key={label} className="outlook-stat">
+          <span className="outlook-value num">{value}</span>
+          <span className="outlook-label">
+            {label}
+            {rank && ` · #${rank}`}
+          </span>
         </div>
-      )}
-      {rating && (
-        <>
-          <div className="outlook-stat">
-            <span className="outlook-value num">#{rating.rank}</span>
-            <span className="outlook-label">T-Rank</span>
-          </div>
-          <div className="outlook-stat">
-            <span className="outlook-value num">{rating.adjOE.toFixed(1)}</span>
-            <span className="outlook-label">Adj. offense · #{rating.adjOERank}</span>
-          </div>
-          <div className="outlook-stat">
-            <span className="outlook-value num">{rating.adjDE.toFixed(1)}</span>
-            <span className="outlook-label">Adj. defense · #{rating.adjDERank}</span>
-          </div>
-          <div className="outlook-stat">
-            <span className="outlook-value num">{rating.tempo.toFixed(1)}</span>
-            <span className="outlook-label">Tempo</span>
-          </div>
-        </>
-      )}
+      ))}
       <p className="outlook-note">
-        {left > 0 && `${wins}–${losses} so far, plus Torvik's win chance in ${left} game${left === 1 ? '' : 's'} left`}
+        {left > 0 && `Projected record is ${wins}–${losses} so far, plus our win chance in ${left} game${left === 1 ? '' : 's'} left`}
         {left > 0 && unknown > 0 && ` (${unknown} without a prediction not counted)`}
         {left > 0 && '. '}
-        Data from <a href="https://barttorvik.com/" target="_blank" rel="noreferrer">Bart Torvik</a>.
+        Ratings are points per 100 possessions from <Link to="/rankings">our own model</Link>.
       </p>
     </section>
   )
@@ -173,7 +135,7 @@ function TorvikOutlook({ schedule: s, teamId, feed }: { schedule?: TeamSchedule;
 
 type Res<T> = { data: T | undefined; error: boolean; reload: () => void }
 
-function ScheduleList({ result, teamId, season, navTab, back, feed }: { result: Res<TeamSchedule>; teamId: string; season: number; navTab: string; back: string; feed?: TorvikFeed }) {
+function ScheduleList({ result, teamId, season, navTab, back, feed }: { result: Res<TeamSchedule>; teamId: string; season: number; navTab: string; back: string; feed?: ModelFeed }) {
   if (result.error) return <LoadError reload={result.reload} />
   if (!result.data) return <Spinner block />
   if (!result.data.games.length) return <Empty icon={<Calendar />} title="No Games" message={`No schedule for ${Season.label(season)}.`} />
@@ -186,11 +148,11 @@ function ScheduleList({ result, teamId, season, navTab, back, feed }: { result: 
   )
 }
 
-function ScheduleRow({ game, teamId, to, back, feed }: { game: Game; teamId: string; to: string; back: string; feed?: TorvikFeed }) {
+function ScheduleRow({ game, teamId, to, back, feed }: { game: Game; teamId: string; to: string; back: string; feed?: ModelFeed }) {
   const me = game.home.id === teamId ? game.home : game.away
   const opp = game.home.id === teamId ? game.away : game.home
   const where = me.isHome || game.neutral ? 'vs' : '@'
-  const proj = game.state === 'pre' ? chanceIn(game, teamId, feed) : null
+  const proj = game.state === 'pre' ? projectionFor(game, teamId, feed) : null
 
   return (
     <Link to={to} state={{ back }} className="row row-link sched-row">
@@ -215,7 +177,7 @@ function ScheduleRow({ game, teamId, to, back, feed }: { game: Game; teamId: str
           <span>{statusText(game)}</span>
           {game.tv && <span className="sched-tv">{game.tv}</span>}
           {proj && (
-            <span className={`sched-proj ${proj.chance >= 0.5 ? 'fav' : ''}`} title="Torvik projected score and win chance">
+            <span className={`sched-proj ${proj.chance >= 0.5 ? 'fav' : ''}`} title="Our projected score and win chance">
               {proj.score}–{proj.oppScore} · {formatChance(proj.chance)}
             </span>
           )}

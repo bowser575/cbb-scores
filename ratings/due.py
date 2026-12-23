@@ -11,6 +11,8 @@ from zoneinfo import ZoneInfo
 EASTERN = ZoneInfo("America/New_York")
 AFTERNOON = 15  # Eastern hour of the second update.
 GAP = timedelta(hours=3)
+# Raise this when ratings.json changes shape, so that the site gets the new one right away.
+FORMAT = 2
 
 
 def due(out, now):
@@ -18,6 +20,8 @@ def due(out, now):
     if not path.exists():
         return True
     old = json.loads(path.read_text())
+    if old.get("format") != FORMAT:
+        return True
     saved = datetime.fromisoformat(old["updatedAt"])
     local = now.astimezone(EASTERN)
     if saved.astimezone(EASTERN).date() != local.date() or not old["complete"]:

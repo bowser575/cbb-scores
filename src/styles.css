@@ -1665,10 +1665,10 @@ button.glass:active, a.glass:active { background: var(--highlight); }
 .score-card.pre .gr-score { font-size: 22px; color: var(--label-3); }
 .score-card-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; margin-top: 12px; border-top: 1px solid var(--sep); padding: 10px 0; color: var(--label-2); font-size: 11px; line-height: 1.5; }
 .score-card-bottom > span { overflow-wrap: anywhere; }
-.torvik-prediction { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 10px; padding: 9px 10px; border-radius: 6px; background: var(--accent-tint); font-size: 12px; line-height: 1.5; }
-.torvik-label { flex-basis: 100%; color: var(--accent); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-.torvik-score { font-weight: 650; font-variant-numeric: tabular-nums; }
-.torvik-chance { margin-left: auto; color: var(--label-2); }
+.card-prediction { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 10px; padding: 9px 10px; border-radius: 6px; background: var(--accent-tint); font-size: 12px; line-height: 1.5; }
+.card-prediction-label { flex-basis: 100%; color: var(--accent); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.card-prediction-score { font-weight: 650; font-variant-numeric: tabular-nums; }
+.card-prediction-chance { margin-left: auto; color: var(--label-2); }
 .torvik-credit { margin: 20px 0 0; color: var(--label-2); font-size: 12px; line-height: 1.6; }
 .torvik-credit a { color: var(--accent); text-decoration: underline; }
 .scoreboard .disclaimer { margin: 26px auto 10px; max-width: 680px; }
@@ -1705,9 +1705,11 @@ button.glass:active, a.glass:active { background: var(--highlight); }
   .scoreboard-date .glass-circle { width: 44px; height: 44px; }
 }
 
-/* ---------- Torvik outlook (team page) ---------- */
+/* ---------- ratings summary (team and player pages) ---------- */
 
 .torvik-outlook { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 14px 10px; padding: 16px; }
+.team-outlook { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (min-width: 700px) { .team-outlook { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .outlook-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .outlook-value { font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
 .outlook-label { font-size: 11px; color: var(--label-2); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }

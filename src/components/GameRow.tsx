@@ -2,9 +2,10 @@ import { Link } from 'react-router-dom'
 import { betResult, isUpset, lineLabel, statusText, type Game, type TeamSide } from '../lib/espn'
 import { ChevronRight, TV } from './icons'
 import { TeamLogo, UpsetBadge } from './ui'
-import type { Prediction } from '../lib/torvik'
+import type { projectionFor } from '../lib/model'
+import { formatChance } from '../lib/torvik'
 
-export function GameRow({ game, to, back, card = false, prediction }: { game: Game; to: string; back: string; card?: boolean; prediction?: Prediction }) {
+export function GameRow({ game, to, back, card = false, prediction }: { game: Game; to: string; back: string; card?: boolean; /** Our projection from the away team's side. */ prediction?: ReturnType<typeof projectionFor> }) {
   const upset = isUpset(game)
   const line = lineLabel(game)
   const cover = betResult(game)?.cover
@@ -33,16 +34,15 @@ export function GameRow({ game, to, back, card = false, prediction }: { game: Ga
       {side(game.away)}
       {side(game.home)}
       {prediction && (
-        <div className="torvik-prediction">
-          <span className="torvik-label">Torvik prediction</span>
-          <span className="torvik-score">
-            {game.away.abbr} {Math.round(prediction.teams[game.away.id].score)}
-            {' – '}{game.home.abbr} {Math.round(prediction.teams[game.home.id].score)}
+        <div className="card-prediction">
+          <span className="card-prediction-label">Our prediction</span>
+          <span className="card-prediction-score">
+            {game.away.abbr} {prediction.score} – {game.home.abbr} {prediction.oppScore}
           </span>
-          <span className="torvik-chance">
-            {prediction.teams[game.away.id].winProbability >= .5
-              ? `${game.away.abbr} ${Math.round(prediction.teams[game.away.id].winProbability * 100)}%`
-              : `${game.home.abbr} ${Math.round(prediction.teams[game.home.id].winProbability * 100)}%`} to win
+          <span className="card-prediction-chance">
+            {prediction.chance >= 0.5
+              ? `${game.away.abbr} ${formatChance(prediction.chance)}`
+              : `${game.home.abbr} ${formatChance(1 - prediction.chance)}`} to win
           </span>
         </div>
       )}

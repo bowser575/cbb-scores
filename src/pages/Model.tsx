@@ -2,14 +2,13 @@ import { ChevronUpDown } from '../components/icons'
 import { Empty, Menu, Row, Section, Segmented, TeamLogo } from '../components/ui'
 import { teamsById } from '../lib/directory'
 import { useStored } from '../lib/hooks'
-import { favorite, type ModelFeed, type ModelGame, type ModelRecord } from '../lib/model'
+import { favorite, signed, type ModelFeed, type ModelGame, type ModelRecord } from '../lib/model'
 import { formatChance } from '../lib/torvik'
 
 /** Noon keeps the date the same in every time zone. */
 const dayLabel = (day: string, long = true) =>
   new Date(`${day}T12:00:00`).toLocaleDateString(undefined, long ? { weekday: 'long', month: 'long', day: 'numeric' } : { month: 'short', day: 'numeric' })
 const nameOf = (id: string) => teamsById.get(id)?.name ?? id
-const signed = (v: number) => (v < 0 ? `−${Math.abs(v).toFixed(1)}` : `+${v.toFixed(1)}`)
 
 export function Model({ feed }: { feed: ModelFeed }) {
   const [view, setView] = useStored<'ratings' | 'picks'>('model-view', 'ratings')

@@ -8,8 +8,8 @@ from unittest import TestCase
 
 import numpy as np
 
-from .daily import grade, not_started, save_picks, season_of, torvik_pick
-from .due import due
+from .daily import grade, not_started, projections, save_picks, season_of, torvik_pick
+from .due import FORMAT, due
 from .roster import Rosters
 from .test_ratings import synthetic
 
@@ -63,6 +63,17 @@ class DailyTests(TestCase):
         self.assertEqual(save_picks(log, [game(ours=[81, 70, 0.8])], NOW, "2026-12-22"), 1)
         self.assertEqual(json.dumps(log["7"]["picks"][0]), first)
 
+    def test_games_that_started_keep_their_saved_pick(self):
+        log = {}
+        save_picks(log, [game()], NOW, "2026-12-22")
+        fresh = {i: [1, 90, 60, 0.99] for i in (7, 8, 9)}
+        later = (NOW + timedelta(days=9), True)
+        # Game 8 started without a saved pick, so it gets none.
+        shown = projections(fresh, {7: SOON, 8: SOON, 9: later}, {"2026-12-23": log}, NOW + timedelta(hours=2))
+        self.assertEqual(shown, {7: [1, 80, 70, 0.8], 9: fresh[9]})
+        shown = projections(fresh, {7: SOON}, {"2026-12-23": log}, NOW)
+        self.assertEqual(shown, {7: fresh[7]})
+
     def test_both_models_are_graded_on_the_same_games(self):
         log = {}
         save_picks(log, [game(), game(id=8, torvik=None), game(id=9)], NOW, "2026-12-22")
@@ -98,8 +109,12 @@ class DailyTests(TestCase):
                 (True, afternoon, 1, False),
             ):
                 stamp = (now - timedelta(hours=age)).isoformat()
-                (out / "ratings.json").write_text(json.dumps({"complete": complete, "updatedAt": stamp}))
+                old = {"format": FORMAT, "complete": complete, "updatedAt": stamp}
+                (out / "ratings.json").write_text(json.dumps(old))
                 self.assertEqual(due(out, now), expected)
+                # A file in an older format is replaced at once.
+                (out / "ratings.json").write_text(json.dumps({**old, "format": FORMAT - 1}))
+                self.assertTrue(due(out, now))
 
     def test_season_names_the_year_it_ends(self):
         self.assertEqual(season_of(NOW), 2027)
