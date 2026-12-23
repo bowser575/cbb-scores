@@ -7,9 +7,10 @@ on:
     # again after 3pm Eastern. 12:07 to 21:47 UTC is 7:07am to 4:47pm EST, November to April.
     - cron: '7,27,47 12-21 * 1-4,11,12 *'
   workflow_dispatch:
-  # On other branches, a full run that publishes nothing.
+  # Changes on main update the site if an update is due. Other branches get a trial run that
+  # publishes nothing.
   push:
-    branches-ignore: [main, ratings-data]
+    branches-ignore: [ratings-data]
     paths: ['ratings/**', '.github/workflows/ratings.yml']
 
 permissions:
