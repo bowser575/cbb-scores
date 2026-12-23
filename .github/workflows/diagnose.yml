@@ -1,4 +1,4 @@
-name: Diagnose tests (temporary)
+name: Diagnose tests (temporary, after the fix)
 on:
   push:
     branches: [review-fixes]
