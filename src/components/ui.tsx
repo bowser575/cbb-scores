@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { Link, type To } from 'react-router-dom'
+import type { To } from 'react-router-dom'
 import { logoURL } from '../lib/espn'
 import { useDarkMode } from '../lib/hooks'
 import { Check, ChevronRight, People } from './icons'
+import { Link } from './Link'
 
 /* ---------- team logo ---------- */
 
@@ -214,6 +215,7 @@ export function Menu<T extends string | number>({
   const button = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<CSSProperties>({})
+  const typed = useRef({ text: '', at: 0 })
 
   useLayoutEffect(() => {
     if (!open) return setPos({})
@@ -234,20 +236,41 @@ export function Menu<T extends string | number>({
     })
   }, [open])
 
-  // Once positioned (and so scrollable), bring the current choice into view.
+  // Once positioned (and so scrollable), bring the current choice into view and let the keyboard take over from it.
   useLayoutEffect(() => {
     if (!open || !pos.maxHeight) return
     const el = panel.current
     const checked = el?.querySelector<HTMLElement>('[aria-checked="true"]')
     if (el && checked) el.scrollTop = checked.offsetTop - (el.clientHeight - checked.offsetHeight) / 2
+    ;(checked ?? el?.querySelector<HTMLElement>('.menu-item'))?.focus({ preventScroll: true })
   }, [open, pos])
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const options = [...e.currentTarget.querySelectorAll<HTMLElement>('.menu-item')]
+    const at = options.indexOf(document.activeElement as HTMLElement)
+    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: options.length - 1 }[e.key]
+    if (to != null) {
+      e.preventDefault()
+      options[(to + options.length) % options.length].focus()
+    } else if (e.key === 'Tab') {
+      e.preventDefault()
+      setOpen(false)
+      button.current?.focus()
+    } else if (/^\S$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      // Typing jumps to the choice that starts that way.
+      const text = (e.timeStamp - typed.current.at < 700 ? typed.current.text : '') + e.key.toLowerCase()
+      typed.current = { text, at: e.timeStamp }
+      options.find((o) => o.textContent?.toLowerCase().startsWith(text))?.focus()
+    }
+  }
 
   useEffect(() => {
     if (!open) return
     const close = (e: Event) => {
-      if (e.type === 'keydown' && (e as KeyboardEvent).key !== 'Escape') return
+      if (e.type === 'keydown' && (e as unknown as KeyboardEvent).key !== 'Escape') return
       if (e.type === 'pointerdown' && (panel.current?.contains(e.target as Node) || button.current?.contains(e.target as Node))) return
       setOpen(false)
+      if (e.type === 'keydown') button.current?.focus()
     }
     const onResize = () => setOpen(false)
     document.addEventListener('pointerdown', close)
@@ -269,12 +292,17 @@ export function Menu<T extends string | number>({
         aria-expanded={open}
         aria-label={label}
         onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => {
+          if (e.key !== 'ArrowDown' || open) return
+          e.preventDefault()
+          setOpen(true)
+        }}
       >
         {children}
       </button>
       {open &&
         createPortal(
-          <div ref={panel} className="menu" role="menu" style={pos}>
+          <div ref={panel} className="menu" role="menu" aria-label={label} style={pos} onKeyDown={onKeyDown}>
             {items.map((item, i) =>
               item === 'divider' ? (
                 <div key={`d${i}`} className="menu-divider" />
@@ -314,7 +342,7 @@ export function Sheet({ open, onClose, children, label }: { open: boolean; onClo
 
   useEffect(() => {
     if (!mounted) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onKey = (e: globalThis.KeyboardEvent) => e.key === 'Escape' && onClose()
     document.addEventListener('keydown', onKey)
     document.documentElement.classList.add('modal-open')
     return () => {

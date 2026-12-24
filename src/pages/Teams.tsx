@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { ClearCircle, Search, Star } from '../components/icons'
 import { Page } from '../components/Page'
 import { Empty, Row, Section, TeamLogo } from '../components/ui'
-import { splitName, teams, type TeamInfo } from '../lib/directory'
-import { useFavorites } from '../lib/hooks'
+import { splitName, teams, teamsById, type TeamInfo } from '../lib/directory'
+import { find } from '../lib/find'
+import { useFavorites, useResource } from '../lib/hooks'
+import { playerFeed } from '../lib/players'
 
 /** Starred teams. Their games are pinned to the top of Scores. */
 export function TeamsPage() {
@@ -34,6 +36,7 @@ export function TeamsPage() {
 
 // Survives leaving the screen, so coming back from a team keeps the search.
 let lastQuery = ''
+const MOST_PLAYERS = 20
 
 export function SearchPage() {
   const [query, setQueryState] = useState(lastQuery)
@@ -47,11 +50,11 @@ export function SearchPage() {
     if (!lastQuery && window.matchMedia('(hover: hover)').matches) input.current?.focus()
   }, [])
 
-  const term = deferred.trim().toLowerCase()
-  const matches = useMemo(
-    () => (term ? teams.filter((t) => `${t.full} ${t.name} ${t.abbr}`.toLowerCase().includes(term)) : teams),
-    [term],
-  )
+  const term = deferred.trim()
+  // A big file, so wait until there's something to look for.
+  const { data: feed, error } = useResource(term ? 'players' : null, playerFeed)
+  const found = useMemo(() => (term ? find(term, feed?.players) : { teams, players: [], pages: [] }), [term, feed])
+  const nothing = !found.teams.length && !found.players.length && !found.pages.length
 
   return (
     <Page title="Search" large>
@@ -60,14 +63,14 @@ export function SearchPage() {
         <input
           ref={input}
           type="search"
-          placeholder="Teams"
+          placeholder="Teams, players and pages"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           autoCorrect="off"
           autoCapitalize="off"
           spellCheck={false}
           enterKeyHint="search"
-          aria-label="Search teams"
+          aria-label="Search teams, players and pages"
         />
         {query && (
           <button className="search-clear" onClick={() => setQuery('')} aria-label="Clear search">
@@ -76,14 +79,34 @@ export function SearchPage() {
         )}
       </div>
 
-      {matches.length ? (
-        <Section header={term ? `${matches.length} ${matches.length === 1 ? 'Team' : 'Teams'}` : 'All Teams'}>
-          {matches.map((t) => (
+      {found.teams.length > 0 && (
+        <Section header={term ? 'Teams' : 'All Teams'}>
+          {found.teams.map((t) => (
             <TeamRow key={t.id} team={t} starred={favorites.has(t.id)} tab="search" back="Search" />
           ))}
         </Section>
-      ) : (
-        <Empty icon={<Search />} title={`No Results for “${query.trim()}”`} message="Check the spelling or try a new search." />
+      )}
+      {found.players.length > 0 && (
+        <Section header="Players" footer={found.players.length > MOST_PLAYERS ? `Showing ${MOST_PLAYERS} of ${found.players.length.toLocaleString()}. Type more to narrow it down.` : undefined}>
+          {found.players.slice(0, MOST_PLAYERS).map((p) => (
+            <Row key={p.id} to={`/search/player/${p.id}`} state={{ back: 'Search' }} inset={60}>
+              <TeamLogo id={p.team} size={30} />
+              <span className="stack">
+                <span className="title">{p.name}</span>
+                <span className="subtitle">{[teamsById.get(p.team)?.name, p.year, p.role].filter(Boolean).join(' · ')}</span>
+              </span>
+            </Row>
+          ))}
+        </Section>
+      )}
+      {found.pages.length > 0 && (
+        <Section header="Pages">
+          {found.pages.map((p) => <Row key={p.to} to={p.to}><span className="title">{p.title}</span></Row>)}
+        </Section>
+      )}
+      {term && !feed && !error && <p className="quiet">Loading players…</p>}
+      {nothing && (feed || error) && (
+        <Empty icon={<Search />} title={`No Results for “${term}”`} message="Check the spelling or try a new search." />
       )}
     </Page>
   )

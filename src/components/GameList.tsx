@@ -1,7 +1,7 @@
-import { Link } from 'react-router-dom'
 import { betResult, formatSpread, isUpset, lineLabel, statusText, type Game } from '../lib/espn'
 import { projectionFor, type ModelFeed } from '../lib/model'
 import { formatChance } from '../lib/torvik'
+import { Link } from './Link'
 import { TeamLogo, UpsetBadge } from './ui'
 
 /** Column headings by game state. A score takes the first column at tip-off and our numbers move over. */
@@ -129,7 +129,7 @@ function GameLine({ game, back, predictions }: { game: Game; back: string; predi
   ].filter(Boolean).join('. ')
 
   return (
-    <Link to={`/scores/game/${game.id}`} state={{ back }} className="slate-game" aria-label={label}>
+    <Link to={`/scores/game/${game.id}`} state={{ back, game }} className="slate-game" aria-label={label}>
       {game.note && <div className="slate-note">{game.note.replace("NCAA Men's Basketball Championship", 'NCAA Tournament')}</div>}
       {line(false)}
       {line(true)}

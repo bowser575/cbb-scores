@@ -1,8 +1,10 @@
 import { useState, type CSSProperties } from 'react'
-import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { ClearCircle, People, Search, WifiSlash } from '../components/icons'
+import { Link } from '../components/Link'
 import { BackButton, Page } from '../components/Page'
-import { Empty, Headshot, Row, Section, Spinner, TeamLogo } from '../components/ui'
+import { CardSkeleton, RowsSkeleton } from '../components/Skeleton'
+import { Empty, Headshot, Row, Section, TeamLogo } from '../components/ui'
 import { teamsById } from '../lib/directory'
 import { longDate } from '../lib/format'
 import { useResource } from '../lib/hooks'
@@ -56,7 +58,10 @@ export function ComparePage() {
       ) : error ? (
         <Empty icon={<WifiSlash />} title="Couldn't Load Players" message="Player stats aren't available right now." action={{ label: 'Retry', onClick: reload }} />
       ) : (
-        <Spinner block />
+        <>
+          <CardSkeleton height={230} />
+          <RowsSkeleton rows={8} height={62} plain={false} />
+        </>
       )}
     </Page>
   )

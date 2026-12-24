@@ -1,9 +1,9 @@
-import { useMemo } from 'react'
-import { ChevronUpDown } from '../components/icons'
-import { Empty, Menu, type MenuItem, Row, Section, Segmented, TeamLogo } from '../components/ui'
+import { useMemo, type ReactNode } from 'react'
+import { ChevronDown } from '../components/icons'
+import { Empty, Menu, type MenuItem, Row, Section, TeamLogo } from '../components/ui'
+import { useSavedChoice } from '../lib/address'
 import { conferenceItems, teamsById } from '../lib/directory'
 import { ordinal } from '../lib/format'
-import { useStored } from '../lib/hooks'
 import { favorite, rankConferences, signed, type ModelFeed, type ModelGame, type ModelRecord } from '../lib/model'
 import { formatChance } from '../lib/torvik'
 
@@ -12,22 +12,26 @@ const dayLabel = (day: string, long = true) =>
   new Date(`${day}T12:00:00`).toLocaleDateString(undefined, long ? { weekday: 'long', month: 'long', day: 'numeric' } : { month: 'short', day: 'numeric' })
 const nameOf = (id: string) => teamsById.get(id)?.name ?? id
 
+const VIEWS = [
+  { value: 'ratings', label: 'Ratings' },
+  { value: 'picks', label: 'Picks' },
+] as const
+
 export function Model({ feed }: { feed: ModelFeed }) {
-  const [view, setView] = useStored<'ratings' | 'picks'>('model-view', 'ratings')
+  const [view, setView] = useSavedChoice('view', 'model-view', VIEWS.map((v) => v.value))
+  const views = VIEWS.map((v) => (
+    <button key={v.value} className="chip" aria-pressed={v.value === view} onClick={() => setView(v.value)}>{v.label}</button>
+  ))
   return (
     <>
-      <div className="controls">
-        <Segmented
-          label="HoopsDB"
-          options={[
-            { value: 'ratings', label: 'Ratings' },
-            { value: 'picks', label: 'Picks' },
-          ]}
-          value={view}
-          onChange={setView}
-        />
-      </div>
-      {view === 'picks' ? <Picks feed={feed} /> : <Ratings feed={feed} />}
+      {view === 'picks' ? (
+        <>
+          <div className="chip-row">{views}</div>
+          <Picks feed={feed} />
+        </>
+      ) : (
+        <Ratings feed={feed} views={views} />
+      )}
       <p className="torvik-credit">
         Our own model, counting games through {dayLabel(feed.through)}. It uses no betting lines, polls or other sites’ ratings.
         {view === 'picks' && (
@@ -61,28 +65,28 @@ const CONFERENCES: MenuItem<string>[] = [
   ...conferenceItems.filter((c) => !MAJORS.includes(c.value)),
 ]
 
-function Ratings({ feed }: { feed: ModelFeed }) {
-  const [stored, setConference] = useStored('model-conference', 'all')
+const CONFERENCE_IDS = ['all', ...conferenceItems.map((c) => c.value)]
+
+function Ratings({ feed, views }: { feed: ModelFeed; /** Buttons that switch to the picks, at the start of the row of controls. */ views: ReactNode }) {
+  const [stored, setConference] = useSavedChoice('conf', 'model-conference', CONFERENCE_IDS)
   const ranked = useMemo(() => rankConferences(feed), [feed])
   const place = ranked.findIndex((c) => c.id === stored)
   const league = place < 0 ? null : { ...ranked[place], label: conferenceItems.find((c) => c.value === stored)?.label ?? 'This conference' }
-  const [sort, setSort] = useStored<Sort>('model-sort', 'net')
+  const [sort, setSort] = useSavedChoice('sort', 'model-sort', SORTS.map((s) => s.value))
   const members = league ? feed.teams.filter((t) => t.conf === league.id) : feed.teams
   const teams = [...members].sort((a, b) => (sort === 'net' ? a.rank - b.rank : sort === 'def' ? a.def - b.def : b[sort] - a[sort]))
   return (
     <>
-      <div className="controls trank-controls">
-        <Menu items={SORTS} value={sort} onChange={setSort} label="Sort" className="glass glass-pill">
-          {SORTS.find((s) => s.value === sort)?.label}
-          <ChevronUpDown className="updown" />
+      <div className="chip-row">
+        {views}
+        <Menu items={SORTS} value={sort} onChange={setSort} label="Sort" className={`chip ${sort === 'net' ? '' : 'on'}`}>
+          {sort === 'net' ? 'Sort' : SORTS.find((s) => s.value === sort)?.label} <ChevronDown />
         </Menu>
         {ranked.length > 0 && (
-          <Menu items={CONFERENCES} value={league?.id ?? 'all'} onChange={setConference} label="Conference" className="glass glass-pill">
-            {league?.label ?? 'All conferences'}
-            <ChevronUpDown className="updown" />
+          <Menu items={CONFERENCES} value={league?.id ?? 'all'} onChange={setConference} label="Conference" className={`chip ${league ? 'on' : ''}`}>
+            {league?.label ?? 'Conference'} <ChevronDown />
           </Menu>
         )}
-        <span className="trank-hint">Points per 100 possessions vs. average D-I</span>
       </div>
       {league && (
         <p className="model-tally">

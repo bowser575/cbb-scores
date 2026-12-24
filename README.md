@@ -16,9 +16,11 @@ Scores come straight from ESPN's public site API in the browser; there's no back
 - **Compare players** — two players side by side in every stat, from the Players tab or any player card. The address holds both, so it can be shared.
 - **Rankings** — opens on our own HoopsDB ratings, sortable and filtered by conference, with each conference's place by average rating. Also has the AP and Coaches polls with movement and others receiving votes, plus a T-Rank view with adjusted offense, defense and tempo, sortable by each, and "Overrated / Underrated by AP" sorts that rank the biggest gaps between the AP poll and T-Rank.
 - **Standings** — every conference's standings for any season: conference record, games behind, overall, home/away and streak. Opens on your first starred team's conference.
+- **Search** — press ⌘K (Ctrl+K) or `/` anywhere, or tap Search on a phone, to jump to a team, player or page.
+- **Shareable views** — the address holds the open day, tab, filter and sort, so a link opens to the same view and Back returns to it.
 - **Teams** — searchable list of every D-I team; schedule and roster for any season back to 2002–03. The schedule is one line per game in date order, with the next game marked. Upcoming games show our model's projected score and win chance, and the team header shows our ratings with national ranks and a projected final record (wins so far plus the sum of our win chances in games left). A Stats tab compares what the team does and allows with the D-I average, with national ranks: four factors, shooting, shot selection, scoring mix and play types. Star a team to pin its games to the top of Scores (saved in the browser).
 
-Phones get a bottom tab bar; wide screens get branded top navigation and a two-column scoreboard. Light and dark mode follow the system.
+Phones get a bottom tab bar; wide screens get branded top navigation and a two-column scoreboard. The top navigation and column headings stay in view as you scroll, and a loading page holds its shape. Pages slide between each other unless the system asks for reduced motion. Light and dark mode follow the system.
 
 ## Disclaimer
 
@@ -69,6 +71,9 @@ Percentiles are computed in the browser among players with at least 25% of their
 src/
   lib/espn.ts        ESPN endpoints and parsing (ported from the iOS app)
   lib/hooks.ts       data loading with cache + live polling, persisted settings, favorites
+  lib/address.ts     tabs, filters and sorts kept in the address
+  lib/taps.ts        keeps quick taps working while a page slides in
+  lib/find.ts        search over teams, players and pages
   lib/directory.ts   bundled team/conference lists
   components/        navigation bar, segmented control, lists, menus, sheets, icons
   pages/             Scores, Players, Rankings, Standings, Teams, Team, Game

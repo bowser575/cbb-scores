@@ -1,9 +1,11 @@
-import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { Calendar, ChevronUpDown, People, Star, WifiSlash } from '../components/icons'
+import { Link } from '../components/Link'
+import { RowsSkeleton, SlateSkeleton } from '../components/Skeleton'
 import { BackButton, Page } from '../components/Page'
 import { TeamStatSheet } from '../components/TeamStatSheet'
-import { Empty, GlassButton, Menu, Row, Section, Segmented, Spinner, TeamLogo } from '../components/ui'
+import { Empty, GlassButton, Menu, Row, Section, Segmented, TeamLogo } from '../components/ui'
+import { useAddress, useChoice } from '../lib/address'
 import { splitName, teamsById } from '../lib/directory'
 import { awaitingTip, hasPlayerPage, refreshDelay, roster, schedule, statusText, type Game, type Roster, type TeamSchedule } from '../lib/espn'
 import { monthDay, Season } from '../lib/format'
@@ -11,19 +13,21 @@ import { useFavorites, useResource } from '../lib/hooks'
 import { modelFeed, projectionFor, projectRecord, signed, teamRating, type ModelFeed } from '../lib/model'
 import { formatChance } from '../lib/torvik'
 
-type Tab = 'schedule' | 'stats' | 'roster'
+const TABS = ['schedule', 'stats', 'roster'] as const
 
 export function TeamPage() {
   const { id = '', tab: navTab = 'teams' } = useParams()
   const info = teamsById.get(id)
   const favorites = useFavorites()
-  const [tab, setTab] = useState<Tab>('schedule')
-  const [season, setSeason] = useState(Season.current)
+  const [tab, setTab] = useChoice('view', TABS)
+  const [params, setAddress] = useAddress()
+  const season = Season.all.find((y) => String(y) === params.get('season')) ?? Season.current
+  const setSeason = (y: number) => setAddress({ season: y === Season.current ? null : String(y) })
   const starred = favorites.has(id)
 
   const sched = useResource(`schedule|${id}|${season}`, () => schedule(id, season), (s) => refreshDelay(s.games))
   const ros = useResource(tab === 'roster' ? `roster|${id}|${season}` : null, () => roster(id, season))
-  const { data: feed } = useResource('model', modelFeed)
+  const { data: feed, error: noRatings } = useResource('model', modelFeed)
   const model = feed?.season === season ? feed : undefined
 
   const title = info?.name ?? 'Team'
@@ -66,7 +70,9 @@ export function TeamPage() {
         </div>
       </section>
 
-      <Outlook schedule={sched.data} teamId={id} feed={model} />
+      {season === Season.current && !noRatings && !sched.error && (!feed || !sched.data)
+        ? <div className="team-outlook pending" />
+        : <Outlook schedule={sched.data} teamId={id} feed={model} />}
 
       <div className="controls">
         <Segmented
@@ -148,7 +154,7 @@ type Res<T> = { data: T | undefined; error: boolean; reload: () => void }
 /** The season in date order, with headings that pick out live games and the next one. */
 function ScheduleList({ result, teamId, season, navTab, back, feed }: { result: Res<TeamSchedule>; teamId: string; season: number; navTab: string; back: string; feed?: ModelFeed }) {
   if (result.error) return <LoadError reload={result.reload} />
-  if (!result.data) return <Spinner block />
+  if (!result.data) return <SlateSkeleton games={30} schedule />
   const { games } = result.data
   if (!games.length) return <Empty icon={<Calendar />} title="No Games" message={`No schedule for ${Season.label(season)}.`} />
 
@@ -247,7 +253,7 @@ const POSITION_ORDER = ['Guard', 'Forward', 'Center']
 
 function RosterList({ result, season, navTab, back }: { result: Res<Roster>; season: number; navTab: string; back: string }) {
   if (result.error) return <LoadError reload={result.reload} />
-  if (!result.data) return <Spinner block />
+  if (!result.data) return <RowsSkeleton rows={14} height={48} plain={false} />
   const { coach, players } = result.data
   if (!players.length) return <Empty icon={<People />} title="No Roster" message={`No roster for ${Season.label(season)}.`} />
 

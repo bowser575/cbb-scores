@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   createHashRouter,
   Navigate,
@@ -8,9 +8,11 @@ import {
   useNavigate,
   useNavigationType,
 } from 'react-router-dom'
+import { CommandMenu, SHORTCUT } from './components/CommandMenu'
 import { Search, WifiSlash } from './components/icons'
 import { TABS, type TabId } from './components/tabs'
 import { Empty } from './components/ui'
+import { keepTapsDuringTransitions } from './lib/taps'
 import { ComparePage } from './pages/Compare'
 import { GamePage } from './pages/Game'
 import { PlayerPage } from './pages/Player'
@@ -37,19 +39,37 @@ function Layout() {
   // Tapping the current tab pops to its root; another tab returns to where it was.
   const go = (id: TabId) => navigate(id === tab ? `/${id}` : (lastPath.current[id] ?? `/${id}`))
 
-  // Push/pop transition between screens of the same tab; tab switches are instant.
-  const prev = useRef(location.pathname)
-  const screen = useRef<HTMLDivElement>(null)
+  // Which way the next screen slides (see "screen changes" in styles.css).
+  const swiped = useRef(false)
+  useEffect(() => {
+    // Safari has already slid the page when you swipe back, so don't do it twice.
+    const onPop = (e: PopStateEvent) => { swiped.current = (e as PopStateEvent & { hasUAVisualTransition?: boolean }).hasUAVisualTransition === true }
+    window.addEventListener('popstate', onPop, { capture: true })
+    return () => window.removeEventListener('popstate', onPop, { capture: true })
+  }, [])
   useLayoutEffect(() => {
-    const from = prev.current
-    prev.current = location.pathname
-    const el = screen.current
-    if (!el || from === location.pathname || tabOf(from) !== tab) return
-    const cls = navType === 'POP' ? 'enter-pop' : 'enter-push'
-    el.classList.remove('enter-pop', 'enter-push')
-    void el.offsetWidth
-    el.classList.add(cls)
-  }, [location.pathname, navType, tab])
+    document.documentElement.dataset.nav = navType !== 'POP' ? 'forward' : swiped.current ? 'none' : 'back'
+    swiped.current = false
+  }, [location.pathname, navType])
+
+  useEffect(keepTapsDuringTransitions, [])
+
+  const [searching, setSearching] = useState(false)
+  const closeSearch = useCallback(() => setSearching(false), [])
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const field = (e.target as HTMLElement).closest?.('input, select, textarea, [contenteditable]')
+      const shortcut = (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k'
+      const slash = e.key === '/' && !field && !e.metaKey && !e.ctrlKey && !e.altKey
+      if (!shortcut && !slash) return
+      e.preventDefault()
+      setSearching((on) => (shortcut ? !on : true))
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+  // Wide screens search in place; phones have a whole screen for it.
+  const openTab = (id: TabId) => (id === 'search' && window.matchMedia('(min-width: 700px)').matches ? setSearching(true) : go(id))
 
   return (
     <div className="app">
@@ -63,20 +83,28 @@ function Layout() {
                 href={`#/${t.id}`}
                 className={`tab ${t.id === tab ? 'active' : ''}`}
                 aria-current={t.id === tab ? 'page' : undefined}
-                onClick={(e) => { e.preventDefault(); go(t.id) }}
+                aria-keyshortcuts={t.id === 'search' ? 'Meta+K Control+K' : undefined}
+                onClick={(e) => {
+                  // Leave opening in a new tab to the browser.
+                  if (e.metaKey || e.ctrlKey || e.shiftKey) return
+                  e.preventDefault()
+                  openTab(t.id)
+                }}
               >
                 {t.icon(t.id === tab)}
                 <span>{t.label}</span>
+                {t.id === 'search' && <kbd aria-hidden>{SHORTCUT}</kbd>}
               </a>
             ))}
           </nav>
         </div>
       </header>
       <main className="main">
-        <div ref={screen} className="screen" key={location.pathname}>
+        <div className="screen" key={location.pathname}>
           <Outlet />
         </div>
       </main>
+      <CommandMenu open={searching} onClose={closeSearch} tab={tab} />
       {/* Tab roots keep their scroll across tab switches; pushed screens start at the top. */}
       <ScrollRestoration getKey={(loc) => (ROOTS.some((id) => loc.pathname === `/${id}`) ? loc.pathname + loc.search : loc.key)} />
     </div>

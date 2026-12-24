@@ -13,6 +13,7 @@ export interface BackState {
  */
 export function Page({
   title,
+  heading,
   subtitle,
   large,
   wide,
@@ -22,6 +23,8 @@ export function Page({
   children,
 }: {
   title: string
+  /** Shown as the large title in place of plain text, such as a menu that switches what the page lists. */
+  heading?: ReactNode
   subtitle?: ReactNode
   large?: boolean
   /** Use a wider column on big screens (box scores). */
@@ -81,7 +84,7 @@ export function Page({
         {large ? (
           <div className="title-block">
             <h1 ref={largeTitle} className="large-title">
-              {title}
+              {heading || title}
             </h1>
             {subtitle && <div className="large-subtitle">{subtitle}</div>}
           </div>

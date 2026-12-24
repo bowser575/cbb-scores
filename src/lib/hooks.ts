@@ -4,6 +4,30 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from '
 
 const cache = new Map<string, { data: unknown; at: number }>()
 const STALE_MS = 30_000
+/** Requests under way, so a prefetch and the page that needs it share one. */
+const pending = new Map<string, Promise<unknown>>()
+
+function load<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
+  const running = pending.get(key) as Promise<T> | undefined
+  if (running) return running
+  const request = fetcher()
+    .then((data) => {
+      cache.set(key, { data, at: Date.now() })
+      return data
+    })
+    .finally(() => pending.delete(key))
+  pending.set(key, request)
+  return request
+}
+
+/** Starts loading something that's about to be needed, such as the day under the pointer. */
+export function prefetch<T>(key: string, fetcher: () => Promise<T>) {
+  const entry = cache.get(key)
+  if (entry && Date.now() - entry.at <= STALE_MS) return
+  load(key, fetcher).catch(() => {
+    // The page asks again and shows the error itself.
+  })
+}
 
 interface Resource<T> {
   data: T | undefined
@@ -44,9 +68,8 @@ export function useResource<T>(
 
     const run = async () => {
       try {
-        const data = await fetcherRef.current()
+        const data = await load(key, fetcherRef.current)
         if (cancelled) return
-        cache.set(key, { data, at: Date.now() })
         setState({ key, data, error: false })
         const next = refreshRef.current?.(data)
         if (next) timer = window.setTimeout(run, next)

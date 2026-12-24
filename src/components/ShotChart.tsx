@@ -1,4 +1,5 @@
 import { useState, type KeyboardEvent } from 'react'
+import { useChoice } from '../lib/address'
 import type { GameSummary, Play, Shot } from '../lib/espn'
 import { ChevronUpDown } from './icons'
 import { Menu, Segmented } from './ui'
@@ -22,7 +23,8 @@ const ZONES: { label: string; has: (s: Shot) => boolean }[] = [
 
 export function ShotChart({ s }: { s: GameSummary }) {
   const g = s.game
-  const [home, setHome] = useState(false)
+  const [side, setSide] = useChoice('team', ['away', 'home'])
+  const home = side === 'home'
   const [player, setPlayer] = useState('all')
   const [picked, setPicked] = useState<string | null>(null)
 
@@ -51,7 +53,7 @@ export function ShotChart({ s }: { s: GameSummary }) {
           ]}
           value={home}
           onChange={(v) => {
-            setHome(v)
+            setSide(v ? 'home' : 'away')
             setPlayer('all')
             setPicked(null)
           }}

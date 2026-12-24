@@ -1,7 +1,8 @@
-import { useState } from 'react'
-import { ChevronUpDown, WifiSlash } from '../components/icons'
+import { ChevronDown, WifiSlash } from '../components/icons'
 import { Page } from '../components/Page'
-import { Empty, Menu, Row, Section, Spinner, TeamLogo } from '../components/ui'
+import { RowsSkeleton } from '../components/Skeleton'
+import { Empty, Menu, Row, Section, TeamLogo } from '../components/ui'
+import { useAddress } from '../lib/address'
 import { standings, type ConferenceStandings } from '../lib/espn'
 import { Season } from '../lib/format'
 import { useFavorites, useResource, useStored } from '../lib/hooks'
@@ -10,43 +11,46 @@ import { useFavorites, useResource, useStored } from '../lib/hooks'
 const DEFAULT_CONFERENCE = '2'
 
 export function StandingsPage() {
-  const [season, setSeason] = useState(Season.current)
-  const [stored, setConference] = useStored<string | null>('standings-conference', null)
+  const [params, setAddress] = useAddress()
+  const season = Season.all.find((y) => String(y) === params.get('season')) ?? Season.current
+  const [stored, setStored] = useStored<string | null>('standings-conference', null)
+  const setConference = (id: string) => {
+    setStored(id)
+    setAddress({ conf: id })
+  }
   const favorites = useFavorites()
   const { data, error, reload } = useResource(`standings|${season}`, () => standings(season))
 
   // Until a conference is picked, show the first starred team's.
   const starredConference = data?.find((c) => c.teams.some((t) => favorites.ids.includes(t.teamId)))?.id
-  const conferenceId = stored ?? starredConference ?? DEFAULT_CONFERENCE
-  const conference = data?.find((c) => c.id === conferenceId) ?? data?.[0]
+  const wanted = [params.get('conf'), stored, starredConference, DEFAULT_CONFERENCE]
+  const conference = wanted.map((id) => data?.find((c) => c.id === id)).find(Boolean) ?? data?.[0]
   const items = [...(data ?? [])].sort((a, b) => a.short.localeCompare(b.short)).map((c) => ({ value: c.id, label: c.short }))
 
   return (
     <Page
       title={conference?.short ?? 'Standings'}
-      subtitle={Season.label(season)}
-      large
-      trailing={
-        <>
-          <Menu
-            items={Season.all.map((y) => ({ value: y, label: Season.label(y) }))}
-            value={season}
-            onChange={setSeason}
-            label="Season"
-            className="glass glass-pill"
-          >
-            {Season.label(season)}
-            <ChevronUpDown className="updown" />
+      heading={
+        items.length > 0 && conference && (
+          <Menu items={items} value={conference.id} onChange={setConference} label={`${conference.short}, change conference`} className="title-menu">
+            {conference.short} <ChevronDown />
           </Menu>
-          {items.length > 0 && (
-            <Menu items={items} value={conference?.id ?? conferenceId} onChange={setConference} label="Conference" className="glass glass-pill">
-              {conference?.short ?? 'Conference'}
-              <ChevronUpDown className="updown" />
-            </Menu>
-          )}
-        </>
+        )
       }
+      subtitle={conference?.name ?? ' '}
+      large
     >
+      <div className="chip-row">
+        <Menu
+          items={Season.all.map((y) => ({ value: y, label: Season.label(y) }))}
+          value={season}
+          onChange={(y) => setAddress({ season: y === Season.current ? null : String(y) })}
+          label="Season"
+          className={`chip ${season === Season.current ? '' : 'on'}`}
+        >
+          {Season.label(season)} <ChevronDown />
+        </Menu>
+      </div>
       {conference ? (
         <Table conference={conference} starred={favorites.ids} />
       ) : error ? (
@@ -54,7 +58,7 @@ export function StandingsPage() {
       ) : data ? (
         <Empty title="No Standings" message={`No standings for ${Season.label(season)}.`} />
       ) : (
-        <Spinner block />
+        <RowsSkeleton rows={16} height={48} />
       )}
     </Page>
   )
@@ -63,7 +67,7 @@ export function StandingsPage() {
 function Table({ conference, starred }: { conference: ConferenceStandings; starred: string[] }) {
   return (
     <>
-      <Section plain header={conference.name}>
+      <Section plain>
         <div className="row standings-row standings-head" aria-hidden>
           <span className="rank-number">#</span>
           <span className="standings-team">Team</span>

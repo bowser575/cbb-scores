@@ -1,10 +1,12 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useLocation, useParams } from 'react-router-dom'
 import { Arena, Basketball, Calendar, Clock, People, TV, WifiSlash } from '../components/icons'
 import { GameFlow, WinChance, awayChanceNow } from '../components/GameFlow'
 import { ShotChart } from '../components/ShotChart'
+import { Link } from '../components/Link'
+import { CardSkeleton, RowsSkeleton } from '../components/Skeleton'
 import { BackButton, Page } from '../components/Page'
-import { Disclaimer, Empty, Segmented, Spinner, TeamLogo, UpsetBadge } from '../components/ui'
+import { Disclaimer, Empty, Segmented, TeamLogo, UpsetBadge } from '../components/ui'
 import {
   betResult,
   BOX_COLUMNS,
@@ -24,24 +26,27 @@ import {
   type Play,
   type TeamSide,
 } from '../lib/espn'
+import { useChoice } from '../lib/address'
 import { useResource } from '../lib/hooks'
 import { modelFeed, projectionFor } from '../lib/model'
 import { pregameHomeChance } from '../lib/torvik'
 
-type Tab = 'box' | 'team' | 'shots' | 'plays'
+const TABS = ['box', 'team', 'shots', 'plays'] as const
 
 export function GamePage() {
   const { id = '', tab: navTab = 'scores' } = useParams()
   const { data, error, reload } = useResource(`game|${id}`, () => summary(id), (s) => refreshDelay([s.game]))
-  const [tab, setTab] = useState<Tab>('box')
+  const [tab, setTab] = useChoice('view', TABS)
+  // The scoreboard hands over what it knows, so the score is up before the rest loads.
+  const known = (useLocation().state as { game?: Game } | null)?.game
   const [showProjection, setShowProjection] = useState(false)
   const { data: feed } = useResource('model', modelFeed)
 
-  const g = data?.game
+  const g = data?.game ?? (known?.id === id ? known : undefined)
   const title = g ? `${g.away.name} ${g.neutral ? 'vs' : '@'} ${g.home.name}` : ''
   const ours = g ? projectionFor(g, g.home.id, feed) : null
   const proj = g?.state === 'pre' ? (ours ? { home: ours.score, away: ours.oppScore } : projection(g)) : null
-  const started = g && !((g.state === 'pre' || g.state === 'off') && Object.keys(data.boxes).length === 0)
+  const started = data && g && !((g.state === 'pre' || g.state === 'off') && Object.keys(data.boxes).length === 0)
   const pregame = g ? pregameHomeChance(g, ours?.chance) : null
   const awayChance = g && data ? awayChanceNow(g, data.plays, pregame?.chance ?? null) : null
 
@@ -49,7 +54,7 @@ export function GamePage() {
     <Page title={title} leading={<BackButton />} wide>
       {data && g ? (
         <>
-          <Header s={data} navTab={navTab} back={title} projected={showProjection ? proj : null} />
+          <Header g={g} navTab={navTab} back={title} projected={showProjection ? proj : null} />
           {proj && (
             <button className="prominent-button" onClick={() => setShowProjection((v) => !v)}>
               {showProjection ? 'Hide Projected Score' : 'Show Projected Score'}
@@ -85,7 +90,11 @@ export function GamePage() {
       ) : error ? (
         <Empty icon={<WifiSlash />} title="Couldn't Load Game" message="Check your connection and try again." action={{ label: 'Retry', onClick: reload }} />
       ) : (
-        <Spinner block />
+        <>
+          {g ? <Header g={g} navTab={navTab} back={title} projected={null} /> : <CardSkeleton height={300} />}
+          {g?.state !== 'pre' && <CardSkeleton height={292} />}
+          <RowsSkeleton rows={10} height={38} plain={false} />
+        </>
       )}
     </Page>
   )
@@ -96,17 +105,16 @@ export function GamePage() {
 const headerDayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long' })
 
 function Header({
-  s,
+  g,
   navTab,
   back,
   projected,
 }: {
-  s: GameSummary
+  g: Game
   navTab: string
   back: string
   projected: { away: number; home: number } | null
 }) {
-  const g = s.game
   const upset = isUpset(g)
 
   const teamCol = (t: TeamSide) => (
@@ -321,7 +329,8 @@ function LineScore({ g }: { g: Game }) {
 /* ---------- box score ---------- */
 
 function BoxScore({ s, navTab, back }: { s: GameSummary; navTab: string; back: string }) {
-  const [home, setHome] = useState(false)
+  const [side, setSide] = useChoice('team', ['away', 'home'])
+  const home = side === 'home'
   const g = s.game
   const team = home ? g.home : g.away
   const box = s.boxes[team.id]
@@ -336,7 +345,7 @@ function BoxScore({ s, navTab, back }: { s: GameSummary; navTab: string; back: s
             { value: true, label: g.home.name },
           ]}
           value={home}
-          onChange={setHome}
+          onChange={(v) => setSide(v ? 'home' : 'away')}
         />
       </div>
       {box?.players.length ? <BoxTable box={box} navTab={navTab} back={back} /> : <p className="quiet">No box score yet.</p>}
@@ -477,7 +486,8 @@ function leader(label: string, away: string, home: string): 'away' | 'home' | nu
 /* ---------- plays ---------- */
 
 function Plays({ s }: { s: GameSummary }) {
-  const [scoringOnly, setScoringOnly] = useState(false)
+  const [shown, setShown] = useChoice('plays', ['all', 'scoring'])
+  const scoringOnly = shown === 'scoring'
   const g = s.game
   const colors: Record<string, string> = { [g.away.id]: `#${g.away.color}`, [g.home.id]: `#${g.home.color}` }
 
@@ -499,7 +509,7 @@ function Plays({ s }: { s: GameSummary }) {
             { value: true, label: 'Scoring' },
           ]}
           value={scoringOnly}
-          onChange={setScoringOnly}
+          onChange={(v) => setShown(v ? 'scoring' : 'all')}
         />
       </div>
       {sections.length === 0 && <p className="quiet">No plays yet.</p>}

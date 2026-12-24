@@ -199,7 +199,7 @@ export function better(feed: PlayerFeed, a: PlayerStats, b: PlayerStats, key: St
   return x === y ? null : x > y !== !!low ? a : b
 }
 
-const fold = (s: string) => s.normalize('NFD').replace(/[^a-z0-9 ]/gi, '').toLowerCase()
+export const fold = (s: string) => s.normalize('NFD').replace(/[^a-z0-9 ]/gi, '').toLowerCase()
 
 /** Players whose name and team contain every word typed, ignoring accents and punctuation. */
 export function findPlayers(players: PlayerStats[], query: string): PlayerStats[] {

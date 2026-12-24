@@ -1,10 +1,12 @@
-import { ChevronUpDown, WifiSlash } from '../components/icons'
+import { ChevronDown, WifiSlash } from '../components/icons'
 import { Page } from '../components/Page'
-import { Empty, Menu, Row, Section, Spinner, TeamLogo } from '../components/ui'
+import { RowsSkeleton } from '../components/Skeleton'
+import { Empty, Menu, Row, Section, TeamLogo } from '../components/ui'
+import { useSavedChoice } from '../lib/address'
 import { teamsById } from '../lib/directory'
 import { polls, type Poll, type RankedTeam } from '../lib/espn'
-import { longDate } from '../lib/format'
-import { useResource, useStored } from '../lib/hooks'
+import { longDate, monthDay } from '../lib/format'
+import { useResource } from '../lib/hooks'
 import { modelFeed } from '../lib/model'
 import { torvikRatings, type Rating, type TorvikFeed } from '../lib/torvik'
 import { Model } from './Model'
@@ -15,9 +17,10 @@ const POLLS = [
   { value: 'usa', label: 'Coaches Poll' },
   { value: 'trank', label: 'T-Rank' },
 ]
+const POLL_IDS = POLLS.map((p) => p.value)
 
 export function RankingsPage() {
-  const [pollType, setPollType] = useStored('rankings-list', 'model')
+  const [pollType, setPollType] = useSavedChoice('list', 'rankings-list', POLL_IDS)
   const { data, error, reload } = useResource('polls', polls)
   const trank = pollType === 'trank'
   const torvik = useResource(trank ? 'torvik' : null, torvikRatings)
@@ -31,14 +34,13 @@ export function RankingsPage() {
   return (
     <Page
       title={label}
-      subtitle={updated ? `Updated ${longDate(updated)}` : ' '}
-      large
-      trailing={
-        <Menu items={POLLS} value={pollType} onChange={setPollType} label="Poll" className="glass glass-pill">
-          {pollType === 'ap' ? 'AP' : trank ? 'T-Rank' : ownModel ? 'HoopsDB' : 'Coaches'}
-          <ChevronUpDown className="updown" />
+      heading={
+        <Menu items={POLLS} value={pollType} onChange={setPollType} label={`${label}, change ranking`} className="title-menu">
+          {label} <ChevronDown />
         </Menu>
       }
+      subtitle={updated ? fetched ? `Updated ${monthDay(updated)} · Points per 100 possessions` : `Updated ${longDate(updated)}` : ' '}
+      large
     >
       {ownModel ? (
         model.data ? (
@@ -46,7 +48,7 @@ export function RankingsPage() {
         ) : model.error ? (
           <Empty icon={<WifiSlash />} title="Couldn't Load Ratings" message="Check your connection and try again." action={{ label: 'Retry', onClick: model.reload }} />
         ) : (
-          <Spinner block />
+          <RowsSkeleton rows={25} height={62} chips />
         )
       ) : trank ? (
         torvik.data?.ratings && Object.keys(torvik.data.ratings).length ? (
@@ -56,7 +58,7 @@ export function RankingsPage() {
         ) : torvik.data ? (
           <Empty title="No T-Rank Yet" message="Torvik's ratings haven't been published for this season." />
         ) : (
-          <Spinner block />
+          <RowsSkeleton rows={25} height={62} chips />
         )
       ) : poll ? (
         <>
@@ -76,7 +78,7 @@ export function RankingsPage() {
       ) : data ? (
         <Empty title="No Rankings" message="Polls haven't been released yet." />
       ) : (
-        <Spinner block />
+        <RowsSkeleton rows={25} height={62} />
       )}
     </Page>
   )
@@ -108,7 +110,7 @@ interface Entry {
 }
 
 function TRank({ feed, ap }: { feed: TorvikFeed; ap?: Poll }) {
-  const [sort, setSort] = useStored<Sort>('trank-sort', 'rank')
+  const [sort, setSort] = useSavedChoice('sort', 'trank-sort', SORTS.map((s) => s.value))
   const apRanks = new Map<string, number>()
   ap?.ranks.forEach((t) => apRanks.set(t.teamId, t.rank))
   ap?.others.forEach((o, i) => o.teamId && apRanks.set(o.teamId, 26 + i))
@@ -127,18 +129,11 @@ function TRank({ feed, ap }: { feed: TorvikFeed; ap?: Poll }) {
 
   return (
     <>
-      <div className="controls trank-controls">
-        <Menu items={SORTS} value={sort} onChange={setSort} label="Sort" className="glass glass-pill">
-          {SORTS.find((s) => s.value === sort)?.label}
-          <ChevronUpDown className="updown" />
+      <div className="chip-row">
+        <Menu items={SORTS} value={sort} onChange={setSort} label="Sort" className={`chip ${sort === 'rank' ? '' : 'on'}`}>
+          {sort === 'rank' ? 'Sort' : SORTS.find((s) => s.value === sort)?.label} <ChevronDown />
         </Menu>
-        <span className="trank-hint">
-          {sort === 'overrated'
-            ? 'AP Top 25 teams T-Rank has lower'
-            : sort === 'underrated'
-              ? 'T-Rank Top 25 teams the AP has lower'
-              : 'Points per 100 possessions vs. average D-I'}
-        </span>
+        {gapView && <span className="chip-hint">{sort === 'overrated' ? 'AP Top 25 teams T-Rank has lower' : 'T-Rank Top 25 teams the AP has lower'}</span>}
       </div>
       {entries.length ? (
         <Section plain>

@@ -1,7 +1,9 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { ChevronDown, ClearCircle, Filter, People, Search, WifiSlash } from '../components/icons'
-import { Empty, Sheet, Spinner, TeamLogo } from '../components/ui'
+import { Link } from '../components/Link'
+import { CardSkeleton, RowsSkeleton } from '../components/Skeleton'
+import { Empty, Sheet, TeamLogo } from '../components/ui'
 import { teamsById } from '../lib/directory'
 import { longDate } from '../lib/format'
 import { useResource } from '../lib/hooks'
@@ -70,12 +72,15 @@ export function PlayersPage() {
   if (!feed) {
     return (
       <div className="content finder">
-        <h1 className="finder-title">Players</h1>
-        {error ? (
-          <Empty icon={<WifiSlash />} title="Couldn't Load Players" message="Player stats aren't available right now." action={{ label: 'Retry', onClick: reload }} />
-        ) : (
-          <Spinner block />
-        )}
+        <aside className="finder-side">{!error && <CardSkeleton height={420} />}</aside>
+        <div className="finder-main">
+          <h1 className="finder-title">Players</h1>
+          {error ? (
+            <Empty icon={<WifiSlash />} title="Couldn't Load Players" message="Player stats aren't available right now." action={{ label: 'Retry', onClick: reload }} />
+          ) : (
+            <div className="finder-loading"><RowsSkeleton rows={PAGE} height={60} /></div>
+          )}
+        </div>
       </div>
     )
   }

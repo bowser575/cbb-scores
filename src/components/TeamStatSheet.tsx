@@ -4,7 +4,8 @@ import { useResource } from '../lib/hooks'
 import { averages, FEED, signed, type ModelFeed } from '../lib/model'
 import { parseTeamStats, rankIn, rankTier, TEAM_STAT_GROUPS, teamStat, type Ranked } from '../lib/teamStats'
 import { ListNumber, WifiSlash } from './icons'
-import { Empty, Spinner } from './ui'
+import { RowsSkeleton } from './Skeleton'
+import { Empty } from './ui'
 
 async function teamStatsFeed() {
   const response = await fetch(FEED.replace(/ratings([^/]*)$/, 'stats$1'), { cache: 'no-cache' })
@@ -50,7 +51,7 @@ const Line = ({ label, average, children }: { label: string; average: string; ch
 export function TeamStatSheet({ teamId, season, model }: { teamId: string; season: number; model?: ModelFeed }) {
   const { data, error, reload } = useResource('team-stats', teamStatsFeed)
   if (error) return <Empty icon={<WifiSlash />} title="Stats Unavailable" message="Team stats can't be loaded right now. Try again in a few minutes." action={{ label: 'Retry', onClick: reload }} />
-  if (!data) return <Spinner block />
+  if (!data) return <RowsSkeleton rows={24} height={28} plain={false} />
   const line = data.teams.get(teamId)
   if (data.season !== season || !line) {
     return <Empty icon={<ListNumber />} title="No Stats" message={data.season === season ? 'No games against D-I teams yet.' : `Team stats are only available for ${Season.label(data.season)}.`} />

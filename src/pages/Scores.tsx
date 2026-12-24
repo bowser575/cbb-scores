@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
 import { MonthCalendar } from '../components/DatePicker'
 import { GameList } from '../components/GameList'
 import { Basketball, Calendar, ChevronDown, ChevronLeft, ChevronRight, WifiSlash } from '../components/icons'
-import { Disclaimer, Empty, GlassButton, Sheet, Spinner } from '../components/ui'
+import { Link } from '../components/Link'
+import { SlateSkeleton } from '../components/Skeleton'
+import { Disclaimer, Empty, GlassButton, Sheet } from '../components/ui'
+import { useAddress, useSavedChoice } from '../lib/address'
 import { conferenceItems } from '../lib/directory'
 import { ALL_DIVISION_I, lines, NCAA_TOURNAMENT, refreshDelay, scoreboard, type Game } from '../lib/espn'
 import { fromYMD, todayYMD, ymd } from '../lib/format'
-import { useFavorites, useResource, useStored } from '../lib/hooks'
+import { prefetch, useFavorites, useResource, useStored } from '../lib/hooks'
 import { modelFeed, projectionFor } from '../lib/model'
-
-/** The former single-choice preference, retained to migrate existing browser settings. */
-type View = string
 
 const GROUPS = [
   { value: ALL_DIVISION_I, label: 'All conferences' },
@@ -22,6 +21,8 @@ const FILTERS = [
   { value: 'all', label: 'All' },
   { value: 'top25', label: 'Top 25' },
 ] as const
+const GROUP_IDS = GROUPS.map((g) => g.value)
+const FILTER_IDS = FILTERS.map((f) => f.value)
 
 const STATE_ORDER = { live: 0, pre: 1, final: 2, off: 3 }
 
@@ -29,19 +30,16 @@ const dayFmt = new Intl.DateTimeFormat(undefined, { weekday: 'long', month: 'sho
 
 // The season's game days, kept across visits so stepping between days works immediately.
 let knownCalendar: string[] = []
+// How many games the last day had, so the page keeps about the same height while another loads.
+let lastCount = 40
 
 export function ScoresPage() {
-  const [params, setParams] = useSearchParams()
+  const [params, setAddress] = useAddress()
   const requested = params.get('d')
-  // Read the previous single-choice preference as the fallback for the new independent controls.
-  const [legacyView] = useStored<View>('view', ALL_DIVISION_I)
-  const [storedFilter, setFilter] = useStored<string>('score-filter', legacyView)
-  // Browsers may still have a filter saved that no longer exists.
-  const filter = storedFilter === 'top25' ? 'top25' : 'all'
-  const [group, setGroup] = useStored<string>(
-    'score-group',
-    GROUPS.some((g) => g.value === legacyView) ? legacyView : ALL_DIVISION_I,
-  )
+  // One saved choice used to cover both of these; it still counts for browsers that have it.
+  const [legacyView] = useStored('view', ALL_DIVISION_I)
+  const [filter, setFilter] = useSavedChoice('show', 'score-filter', FILTER_IDS, legacyView)
+  const [group, setGroup] = useSavedChoice('conf', 'score-group', GROUP_IDS, legacyView)
   useEffect(() => { document.title = 'Scoreboard · CBB Scores' }, [])
   const [picking, setPicking] = useState(false)
   const favorites = useFavorites()
@@ -68,16 +66,22 @@ export function ScoresPage() {
 
   if (data?.calendar.length) knownCalendar = data.calendar
   const selected = requested ?? data?.day ?? null
-  const setDay = (d: string | null) => setParams(d ? { d } : {}, { replace: true })
+  const setDay = (d: string) => setAddress({ d })
+  // Pointing at a day starts loading it, so it's often ready by the click.
+  const warm = (d: string | null) => d && d !== selected && prefetch(`scores|${d}|${group}`, () => scoreboard(d, group))
 
   // Previous/next game day; plain calendar days when the season calendar isn't known.
-  const step = (dir: -1 | 1) => {
-    if (!selected) return
+  const dayFrom = (dir: -1 | 1) => {
+    if (!selected) return null
     const days = [...new Set([...knownCalendar, selected])].sort()
     const i = days.indexOf(selected) + dir
-    if (knownCalendar.length && i >= 0 && i < days.length) return setDay(days[i])
+    if (knownCalendar.length && i >= 0 && i < days.length) return days[i]
     const d = fromYMD(selected)
-    if (d) setDay(ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + dir)))
+    return d && ymd(new Date(d.getFullYear(), d.getMonth(), d.getDate() + dir))
+  }
+  const step = (dir: -1 | 1) => {
+    const d = dayFrom(dir)
+    if (d) setDay(d)
   }
 
   const visible = useMemo(() => {
@@ -91,6 +95,7 @@ export function ScoresPage() {
     return sorted
   }, [games, filter])
 
+  if (visible.length) lastCount = visible.length
   const mine = visible.filter((g) => favorites.has(g.away.id) || favorites.has(g.home.id))
   const rest = visible.filter((g) => !mine.includes(g))
   // Keep the columns while predictions load, and drop them on days that have none.
@@ -124,13 +129,14 @@ export function ScoresPage() {
         </div>
       </div>
       <div className="date-strip" role="group" aria-label="Choose game day">
-        <button className="date-step" onClick={() => step(-1)} disabled={!selected} aria-label="Previous game day">
+        <button className="date-step" onPointerEnter={() => warm(dayFrom(-1))} onClick={() => step(-1)} disabled={!selected} aria-label="Previous game day">
           <ChevronLeft />
         </button>
         {week.map((d) => (
           <button
             key={ymd(d)}
             className={`date-day ${ymd(d) === selected ? 'selected' : ''}`}
+            onPointerEnter={() => warm(ymd(d))}
             onClick={() => setDay(ymd(d))}
             aria-pressed={ymd(d) === selected}
             aria-label={d.toDateString()}
@@ -138,7 +144,7 @@ export function ScoresPage() {
             <span>{ymd(d) === todayYMD() ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' })}</span><strong>{d.getDate()}</strong>
           </button>
         ))}
-        <button className="date-step" onClick={() => step(1)} disabled={!selected} aria-label="Next game day">
+        <button className="date-step" onPointerEnter={() => warm(dayFrom(1))} onClick={() => step(1)} disabled={!selected} aria-label="Next game day">
           <ChevronRight />
         </button>
         {/* Phones have no heading, so this shows the month and opens the calendar. */}
@@ -146,7 +152,7 @@ export function ScoresPage() {
           <span>{(date ?? fromYMD(todayYMD())!).toLocaleDateString(undefined, { month: 'short' })}</span><Calendar />
         </button>
       </div>
-      <div className="score-filters" role="group" aria-label="Filter games">
+      <div className="chip-row" role="group" aria-label="Filter games">
         {FILTERS.map((f) => (
           <button
             key={f.value}
@@ -172,7 +178,7 @@ export function ScoresPage() {
           action={{ label: 'Retry', onClick: reload }}
         />
       ) : !data ? (
-        <Spinner block />
+        <SlateSkeleton games={lastCount} />
       ) : visible.length === 0 ? (
         <Empty
           icon={<Basketball />}

@@ -1,11 +1,14 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { ChevronUpDown, WifiSlash } from '../components/icons'
+import { Link } from '../components/Link'
 import { BackButton, Page } from '../components/Page'
 import { PlayerCard } from '../components/PlayerCard'
-import { Empty, Headshot, Menu, Spinner, TeamLogo } from '../components/ui'
+import { CardSkeleton, RowsSkeleton } from '../components/Skeleton'
+import { Empty, Headshot, Menu, TeamLogo } from '../components/ui'
 import { careerStats, gameLog, player, type CareerStats, type GameLog } from '../lib/espn'
 import { monthDay, Season } from '../lib/format'
+import { useAddress } from '../lib/address'
 import { useResource } from '../lib/hooks'
 import { playerFeed } from '../lib/players'
 
@@ -26,7 +29,10 @@ const columnsIn = (labels: string[], wanted: string[]) => wanted.map((label) => 
 
 export function PlayerPage() {
   const { id = '', tab: navTab = 'scores' } = useParams()
-  const [season, setSeason] = useState<number | null>(null)
+  const [params, setAddress] = useAddress()
+  // Without one, ESPN picks the player's latest.
+  const season = Season.all.find((y) => String(y) === params.get('season')) ?? null
+  const setSeason = (y: number) => setAddress({ season: String(y) })
   const bio = useResource(`player|${id}`, () => player(id))
   const career = useResource(`career|${id}`, () => careerStats(id))
   const log = useResource(`gamelog|${id}|${season ?? '-'}`, () => gameLog(id, season))
@@ -34,7 +40,7 @@ export function PlayerPage() {
   const [seasons, setSeasons] = useState<number[]>([])
   if (log.data?.seasons.length && log.data.seasons.join() !== seasons.join()) setSeasons(log.data.seasons)
 
-  const { data: feed } = useResource('players', playerFeed)
+  const { data: feed, error: noStats } = useResource('players', playerFeed)
 
   const p = bio.data
   const shown = season ?? log.data?.season ?? null
@@ -73,7 +79,9 @@ export function PlayerPage() {
               <div className="team-sub">{[p.height, p.weight, p.hometown].filter(Boolean).join(' · ')}</div>
             </div>
           </section>
+          {!career.data && !career.error && <CardSkeleton height={76} />}
           {career.data && shown != null && <Headline career={career.data} season={shown} />}
+          {!feed && !noStats && (season ?? Season.current) === Season.current && <CardSkeleton height={340} />}
           {feed && advanced && <PlayerCard stats={advanced} feed={feed} />}
           <Log log={log} navTab={navTab} back={back} />
           {career.data && career.data.seasons.length > 0 && <Career career={career.data} />}
@@ -82,7 +90,11 @@ export function PlayerPage() {
       ) : bio.error ? (
         <Empty icon={<WifiSlash />} title="Couldn't Load Player" message="Check your connection and try again." action={{ label: 'Retry', onClick: bio.reload }} />
       ) : (
-        <Spinner block />
+        <>
+          <CardSkeleton height={140} />
+          <CardSkeleton height={76} />
+          <CardSkeleton height={340} />
+        </>
       )}
     </Page>
   )
@@ -108,7 +120,7 @@ function Headline({ career, season }: { career: CareerStats; season: number }) {
 
 function Log({ log, navTab, back }: { log: { data: GameLog | undefined; error: boolean; reload: () => void }; navTab: string; back: string }) {
   if (log.error) return <Empty icon={<WifiSlash />} title="Couldn't Load Games" message="Check your connection and try again." action={{ label: 'Retry', onClick: log.reload }} />
-  if (!log.data) return <Spinner block />
+  if (!log.data) return <RowsSkeleton rows={12} height={38} plain={false} />
   const { games, labels } = log.data
   if (!games.length) return <p className="quiet">No games played{log.data.season ? ` in ${Season.label(log.data.season)}` : ''}.</p>
   const columns = columnsIn(labels, LOG_COLUMNS)

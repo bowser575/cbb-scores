@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
+import { Link } from './Link'
 import { longDate, ordinal } from '../lib/format'
 import { formatStat, REGULAR, STAT_GROUPS, STATS, throughDate, tier, type PlayerFeed, type PlayerStats } from '../lib/players'
 
