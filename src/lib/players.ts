@@ -21,7 +21,7 @@ export interface PlayerStats {
 
 export type StatKey =
   | 'bpm' | 'obpm' | 'dbpm' | 'ppg' | 'rpg' | 'apg' | 'usg' | 'ortg' | 'ts' | 'efg' | 'rim' | 'three' | 'ft'
-  | 'ast' | 'to' | 'orb' | 'drb' | 'stl' | 'blk'
+  | 'ast' | 'to' | 'orb' | 'drb' | 'stl' | 'blk' | 'tries' | 'mpg' | 'height'
 
 export interface Stat {
   label: string
@@ -55,6 +55,9 @@ export const STATS: Record<StatKey, Stat> = {
   drb: { label: 'Def. rebounding', short: 'DRB%', about: 'Share of available defensive rebounds grabbed', percent: true },
   stl: { label: 'Steal rate', short: 'STL%', about: 'Share of opponent possessions ending in a steal by the player', percent: true },
   blk: { label: 'Block rate', short: 'BLK%', about: 'Share of opponent two-point shots blocked', percent: true },
+  tries: { label: '3-point attempts', short: '3PA', about: 'Three-pointers tried per game', neutral: true },
+  mpg: { label: 'Minutes per game', short: 'MIN', about: 'Minutes per game', neutral: true },
+  height: { label: 'Height', short: 'HT', about: 'Listed height', neutral: true },
 }
 
 export const STAT_GROUPS: { name: string; stats: StatKey[] }[] = [
@@ -67,6 +70,7 @@ export const STAT_GROUPS: { name: string; stats: StatKey[] }[] = [
 export const formatStat = (key: StatKey, v: number | null): string => {
   if (v == null) return '–'
   const s = STATS[key]
+  if (key === 'height') return `${Math.floor(v / 12)}'${v % 12}"`
   if (s.signed) return v > 0 ? `+${v.toFixed(1)}` : v < 0 ? `−${Math.abs(v).toFixed(1)}` : '0.0'
   return v.toFixed(1) + (s.percent ? '%' : '')
 }
@@ -75,8 +79,6 @@ export const formatStat = (key: StatKey, v: number | null): string => {
 export const REGULAR = 25
 /** Shooting numbers need this many attempts per game to be ranked. */
 const ATTEMPTS = 1.5
-
-export const POSITIONS: Record<string, string> = { Guards: 'Guard', Forwards: 'Forward', Centers: 'Center' }
 
 /** SportsDataverse's conference ids. */
 const CONFERENCES: Record<string, string> = {
@@ -96,6 +98,10 @@ export interface PlayerFeed {
   byId: Map<string, PlayerStats>
   /** Where a player ranks in a stat, 1 to 99 with 99 best; null when unranked. */
   percentile: (p: PlayerStats, key: StatKey) => number | null
+  /** Every ranked player's value, lowest first. */
+  ranked: (key: StatKey) => readonly number[]
+  /** The value that a share of ranked players, 0 to 1, fall below. */
+  quantile: (key: StatKey, share: number) => number
 }
 
 type Raw = { season: number; through: string; columns: string[]; players: (string | number | null)[][] }
@@ -120,6 +126,10 @@ export function parsePlayers(raw: Raw): PlayerFeed {
     values.rim = share('rimm', 'rima')
     values.three = share('tpm', 'tpa')
     values.ft = share('ftm', 'fta')
+    const games = num('gp')
+    values.tries = games ? (num('tpa') ?? 0) / games : null
+    const [, feet, inches] = /^(\d)-(\d+)$/.exec(text('height')) ?? []
+    values.height = feet ? Number(feet) * 12 + Number(inches) : null
     const p: PlayerStats = {
       id: text('id'), name: text('name'), team: text('team'), conf: text('conf'),
       year: text('year'), height: text('height'), role: text('role'),
@@ -158,6 +168,11 @@ export function parsePlayers(raw: Raw): PlayerFeed {
     through: raw.through,
     players,
     byId: new Map(players.map((p) => [p.id, p])),
+    ranked: valuesFor,
+    quantile: (key, share) => {
+      const list = valuesFor(key)
+      return list[Math.round(share * (list.length - 1))] ?? 0
+    },
     percentile: (p, key) => {
       if (!ranked(p, key)) return null
       const list = valuesFor(key)
@@ -195,7 +210,97 @@ export function findPlayers(players: PlayerStats[], query: string): PlayerStats[
   }) : []
 }
 
+/* ---------- filtering ---------- */
+
+/** A limit on one stat: at least or at most a value. */
+export interface Rule {
+  key: StatKey
+  op: 'min' | 'max'
+  value: number
+}
+
+export interface PlayerSearch {
+  rules: Rule[]
+  /** A role, class year or conference; empty for any. A conference can also be `power` or `other`. */
+  role: string
+  year: string
+  conf: string
+  /** Lowest share of the team's minutes. */
+  minutes: number
+  query: string
+  sort: StatKey
+  /** Worst first. */
+  flip: boolean
+}
+
+export const MINUTES = [REGULAR, 50, 70]
+export const DEFAULT_SEARCH: PlayerSearch = { rules: [], role: '', year: '', conf: '', minutes: 50, query: '', sort: 'bpm', flip: false }
+
+const POWER = new Set(['acc', 'big-12', 'big-east', 'big-ten', 'sec'])
+
+/**
+ * Players who pass every filter, best first in the sorted stat. A stat a player isn't ranked in, usually for
+ * too few attempts, can't pass a limit on it and sorts last.
+ */
+export function searchPlayers(feed: PlayerFeed, s: PlayerSearch): PlayerStats[] {
+  const passes = (p: PlayerStats, { key, op, value }: Rule) => {
+    if (feed.percentile(p, key) == null) return false
+    // Compare what's shown, so 59.96 counts as the 60.0 on screen.
+    const v = Number(p.values[key]!.toFixed(1))
+    return op === 'min' ? v >= value : v <= value
+  }
+  const found = (s.query.trim() ? findPlayers(feed.players, s.query) : feed.players).filter((p) =>
+    p.minPct >= s.minutes
+    && (!s.role || p.role === s.role)
+    && (!s.year || p.year === s.year)
+    && (!s.conf || (s.conf === 'power' ? POWER.has(p.conf) : s.conf === 'other' ? !POWER.has(p.conf) : p.conf === s.conf))
+    && s.rules.every((r) => passes(p, r)))
+  const sign = !!STATS[s.sort].low === s.flip ? -1 : 1
+  const ranked = (p: PlayerStats) => feed.percentile(p, s.sort) != null
+  return found.sort((a, b) =>
+    Number(ranked(b)) - Number(ranked(a))
+    || (ranked(a) ? sign * (a.values[s.sort]! - b.values[s.sort]!) : 0)
+    || b.minPct - a.minPct)
+}
+
+/** Filters as an address, leaving out whatever is at its default: `min=ts_60&max=to_15&role=Guard`. */
+export function writeSearch(s: PlayerSearch): URLSearchParams {
+  const params = new URLSearchParams()
+  for (const r of s.rules) params.append(r.op, `${r.key}_${r.value}`)
+  for (const key of ['role', 'year', 'conf', 'minutes', 'query', 'sort'] as const) {
+    if (s[key] !== DEFAULT_SEARCH[key]) params.set(key, String(s[key]))
+  }
+  if (s.flip) params.set('flip', '1')
+  return params
+}
+
+/** Reads an address back, skipping anything that doesn't make sense. */
+export function readSearch(params: URLSearchParams): PlayerSearch {
+  const isStat = (key: string): key is StatKey => Object.hasOwn(STATS, key)
+  const rules: Rule[] = []
+  for (const [op, raw] of params) {
+    if (op !== 'min' && op !== 'max') continue
+    const [key, number] = raw.split('_')
+    const value = Number(number)
+    if (isStat(key) && number && Number.isFinite(value)) rules.push({ key, op, value })
+  }
+  const sort = params.get('sort') ?? ''
+  const minutes = Number(params.get('minutes'))
+  return {
+    rules,
+    role: params.get('role') ?? '',
+    year: params.get('year') ?? '',
+    conf: params.get('conf') ?? '',
+    minutes: MINUTES.includes(minutes) ? minutes : DEFAULT_SEARCH.minutes,
+    query: params.get('query') ?? '',
+    sort: isStat(sort) ? sort : DEFAULT_SEARCH.sort,
+    flip: params.get('flip') === '1',
+  }
+}
+
 export const headshotURL = (p: PlayerStats) => `https://a.espncdn.com/i/headshots/mens-college-basketball/players/full/${p.id}.png`
+/** The same photo shrunk for lists. */
+export const thumbnailURL = (p: PlayerStats) => `https://a.espncdn.com/combiner/i?img=/i/headshots/mens-college-basketball/players/full/${p.id}.png&w=140&h=102`
 
 /** Noon keeps the date the same in every time zone. */
 export const throughDate = (feed: PlayerFeed) => new Date(`${feed.through}T12:00:00`)

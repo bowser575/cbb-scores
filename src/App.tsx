@@ -14,6 +14,7 @@ import { Empty } from './components/ui'
 import { ComparePage } from './pages/Compare'
 import { GamePage } from './pages/Game'
 import { PlayerPage } from './pages/Player'
+import { PlayersPage } from './pages/Players'
 import { RankingsPage } from './pages/Rankings'
 import { ScoresPage } from './pages/Scores'
 import { StandingsPage } from './pages/Standings'
@@ -102,6 +103,7 @@ export const router = createHashRouter([
     children: [
       { index: true, element: <Navigate to="/scores" replace /> },
       { path: 'scores', element: <ScoresPage /> },
+      { path: 'players', element: <PlayersPage /> },
       { path: 'rankings', element: <RankingsPage /> },
       { path: 'standings', element: <StandingsPage /> },
       { path: 'teams', element: <TeamsPage /> },

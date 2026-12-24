@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { Calendar, ChevronRight, ChevronUpDown, People, Star, WifiSlash } from '../components/icons'
+import { Calendar, ChevronUpDown, People, Star, WifiSlash } from '../components/icons'
 import { BackButton, Page } from '../components/Page'
 import { TeamStatSheet } from '../components/TeamStatSheet'
-import { Empty, GlassButton, Menu, Rank, Row, Section, Segmented, Spinner, TeamLogo } from '../components/ui'
+import { Empty, GlassButton, Menu, Row, Section, Segmented, Spinner, TeamLogo } from '../components/ui'
 import { splitName, teamsById } from '../lib/directory'
-import { hasPlayerPage, refreshDelay, roster, schedule, statusText, type Game, type Roster, type TeamSchedule } from '../lib/espn'
+import { awaitingTip, hasPlayerPage, refreshDelay, roster, schedule, statusText, type Game, type Roster, type TeamSchedule } from '../lib/espn'
 import { monthDay, Season } from '../lib/format'
 import { useFavorites, useResource } from '../lib/hooks'
 import { modelFeed, projectionFor, projectRecord, signed, teamRating, type ModelFeed } from '../lib/model'
@@ -33,6 +33,7 @@ export function TeamPage() {
   return (
     <Page
       title={title}
+      ownHeading
       leading={<BackButton />}
       trailing={
         <>
@@ -57,10 +58,12 @@ export function TeamPage() {
         </>
       }
     >
-      <section className="card team-header">
-        <TeamLogo id={id} size={72} />
-        <div className="team-name">{names?.school ?? title}</div>
-        <div className="team-sub">{subtitle}</div>
+      <section className="team-header">
+        <TeamLogo id={id} size={48} />
+        <div>
+          <div className="team-name">{names?.school ?? title}</div>
+          <div className="team-sub">{subtitle}</div>
+        </div>
       </section>
 
       <Outlook schedule={sched.data} teamId={id} feed={model} />
@@ -85,109 +88,157 @@ export function TeamPage() {
       ) : (
         <RosterList key={`${id}|${season}`} result={ros} season={season} navTab={navTab} back={title} />
       )}
+
+      <Outlook schedule={sched.data} teamId={id} feed={model} note />
     </Page>
   )
 }
 
 function teamSubtitle(s: TeamSchedule | undefined, teamId: string): string | null {
   if (!s) return null
-  let record = s.record
+  // ESPN sends today's record and standing whichever season you ask for.
+  const current = s.season === Season.current
+  let record = current ? s.record : null
   if (!record) {
     const finals = s.games.filter((g) => g.state === 'final')
     const wins = finals.filter((g) => (g.home.id === teamId ? g.home : g.away).winner).length
     if (finals.length) record = `${wins}-${finals.length - wins}`
   }
-  const parts = [record, s.standing].filter(Boolean)
+  const parts = [record, current && s.standing].filter(Boolean)
   return parts.length ? parts.join(' · ') : null
 }
 
-/** Our ratings for the team and a projected final record. */
-function Outlook({ schedule: s, teamId, feed }: { schedule?: TeamSchedule; teamId: string; feed?: ModelFeed }) {
+/** Our ratings for the team and a projected final record, or with `note` the small print about them. */
+function Outlook({ schedule: s, teamId, feed, note }: { schedule?: TeamSchedule; teamId: string; feed?: ModelFeed; note?: boolean }) {
   if (!feed || !s) return null
   const rating = teamRating(feed, teamId)
   if (!rating) return null
   const { wins, losses, left, unknown, projWins, projLosses } = projectRecord(s.games, teamId, feed)
-  const stats: [label: string, value: string, rank?: number][] = [
-    ['HoopsDB rank', `#${rating.rank}`],
-    ...(left > 0 ? [['Projected', `${projWins}–${projLosses}`] as [string, string]] : []),
-    ['Net rating', signed(rating.net)],
-    ['Offense', rating.off.toFixed(1), rating.offRank],
-    ['Defense', rating.def.toFixed(1), rating.defRank],
-    ['Tempo', rating.tempo.toFixed(1), rating.tempoRank],
+  const stats: [label: string, value: string, detail: string][] = [
+    ...(left > 0 ? [['Projected', `${projWins}–${projLosses}`, `${left} left`] as [string, string, string]] : []),
+    ['Net rating', signed(rating.net), `#${rating.rank}`],
+    ['Offense', rating.off.toFixed(1), `#${rating.offRank}`],
+    ['Defense', rating.def.toFixed(1), `#${rating.defRank}`],
+    ['Tempo', rating.tempo.toFixed(1), `#${rating.tempoRank}`],
   ]
+  if (note) return (
+    <p className="outlook-note">
+      {left > 0 && `Projected record is ${wins}–${losses} so far, plus our win chance in ${left} game${left === 1 ? '' : 's'} left`}
+      {left > 0 && unknown > 0 && ` (${unknown} without a prediction not counted)`}
+      {left > 0 && '. '}
+      Ratings are points per 100 possessions from <Link to="/rankings">our own model</Link>, ranked among all D-I teams.
+    </p>
+  )
 
   return (
-    <section className="card torvik-outlook team-outlook">
-      {stats.map(([label, value, rank]) => (
-        <div key={label} className="outlook-stat">
-          <span className="outlook-value num">{value}</span>
-          <span className="outlook-label">
-            {label}
-            {rank && ` · #${rank}`}
-          </span>
+    <dl className="team-outlook">
+      {stats.map(([label, value, detail]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd className="num">{value}</dd>
+          <dd>{detail}</dd>
         </div>
       ))}
-      <p className="outlook-note">
-        {left > 0 && `Projected record is ${wins}–${losses} so far, plus our win chance in ${left} game${left === 1 ? '' : 's'} left`}
-        {left > 0 && unknown > 0 && ` (${unknown} without a prediction not counted)`}
-        {left > 0 && '. '}
-        Ratings are points per 100 possessions from <Link to="/rankings">our own model</Link>.
-      </p>
-    </section>
+    </dl>
   )
 }
 
 type Res<T> = { data: T | undefined; error: boolean; reload: () => void }
 
+/** The season in date order, with headings that pick out live games and the next one. */
 function ScheduleList({ result, teamId, season, navTab, back, feed }: { result: Res<TeamSchedule>; teamId: string; season: number; navTab: string; back: string; feed?: ModelFeed }) {
   if (result.error) return <LoadError reload={result.reload} />
   if (!result.data) return <Spinner block />
-  if (!result.data.games.length) return <Empty icon={<Calendar />} title="No Games" message={`No schedule for ${Season.label(season)}.`} />
+  const { games } = result.data
+  if (!games.length) return <Empty icon={<Calendar />} title="No Games" message={`No schedule for ${Season.label(season)}.`} />
+
+  const next = games.find((g) => awaitingTip(g))
+  const now = games.findIndex((g) => g === next || g.state === 'live')
+  const heading = (g: Game, i: number) =>
+    g.state === 'live' ? 'Live' : g === next ? 'Next game' : g.state === 'final' || now < 0 || i < now ? 'Results' : 'Upcoming'
+  const groups: { label: string; games: Game[] }[] = []
+  games.forEach((g, i) => {
+    const label = heading(g, i)
+    const last = groups[groups.length - 1]
+    if (last?.label === label) last.games.push(g)
+    else groups.push({ label, games: [g] })
+  })
+  const columns = (label: string, games: Game[]) => {
+    if (label === 'Next game' || label === 'Upcoming') return ['Ours', 'Win']
+    // ESPN's schedule usually leaves out the score of a game under way.
+    return [games.some((g) => g.home.score) ? 'Score' : '', '']
+  }
   return (
-    <Section>
-      {result.data.games.map((g) => (
-        <ScheduleRow key={g.id} game={g} teamId={teamId} to={`/${navTab}/game/${g.id}`} back={back} feed={feed} />
+    <div className="slate sched">
+      {groups.map(({ label, games }) => (
+        <section key={games[0].id}>
+          <div className="slate-head">
+            <div>
+              <h3 className={label.toLowerCase()}>{label}</h3>
+              {columns(label, games).map((c, i) => <span key={i}>{c}</span>)}
+            </div>
+          </div>
+          {games.map((g) => (
+            <ScheduleRow key={g.id} game={g} teamId={teamId} to={`/${navTab}/game/${g.id}`} back={back} feed={feed} detailed={g === next || g.state === 'live'} />
+          ))}
+        </section>
       ))}
-    </Section>
+    </div>
   )
 }
 
-function ScheduleRow({ game, teamId, to, back, feed }: { game: Game; teamId: string; to: string; back: string; feed?: ModelFeed }) {
+function ScheduleRow({ game, teamId, to, back, feed, detailed }: { game: Game; teamId: string; to: string; back: string; feed?: ModelFeed; /** Adds a line with the time, channel and event. */ detailed: boolean }) {
+  const { state } = game
   const me = game.home.id === teamId ? game.home : game.away
   const opp = game.home.id === teamId ? game.away : game.home
-  const where = me.isHome || game.neutral ? 'vs' : '@'
-  const proj = game.state === 'pre' ? projectionFor(game, teamId, feed) : null
+  const away = !me.isHome && !game.neutral
+  const played = state === 'live' || state === 'final'
+  const proj = awaitingTip(game) ? projectionFor(game, teamId, feed) : null
+  const tv = state === 'pre' || state === 'live' ? game.tv.split(', ')[0] : ''
+  const overtime = state === 'final' ? statusText(game).replace(/^Final\/?/, '') : ''
+
+  // The numbers mean little without their headings, so spell them out.
+  const label = [
+    `${monthDay(game.date)}, ${away ? 'at' : 'versus'} ${opp.rank ? `number ${opp.rank} ` : ''}${opp.name}`,
+    state === 'final' && `${me.winner ? 'Won' : 'Lost'} ${me.score} to ${opp.score}`,
+    state === 'live' && me.score && `${me.score} to ${opp.score}`,
+    statusText(game),
+    proj && `Our prediction: ${proj.score} to ${proj.oppScore}, ${formatChance(proj.chance)} to win`,
+    tv && `On ${tv}`,
+    detailed && game.note,
+  ].filter(Boolean).join('. ')
 
   return (
-    <Link to={to} state={{ back }} className="row row-link sched-row">
-      <span className="sched-date">{monthDay(game.date)}</span>
-      <TeamLogo id={opp.id} size={24} />
-      <span className="sched-where">{where}</span>
-      <Rank rank={opp.rank} />
-      <span className="sched-opp">{opp.name}</span>
-      {game.state === 'final' ? (
-        <span className="sched-result">
-          <b className={me.winner ? 'win' : 'loss'}>{me.winner ? 'W' : 'L'}</b>
-          <span className="num">
-            {me.score}–{opp.score}
-          </span>
-        </span>
-      ) : game.state === 'live' ? (
-        <span className="sched-result live num">
-          {me.score}–{opp.score}
-        </span>
-      ) : (
-        <span className="sched-upcoming">
-          <span>{statusText(game)}</span>
-          {game.tv && <span className="sched-tv">{game.tv}</span>}
-          {proj && (
-            <span className={`sched-proj ${proj.chance >= 0.5 ? 'fav' : ''}`} title="Our projected score and win chance">
-              {proj.score}–{proj.oppScore} · {formatChance(proj.chance)}
+    <Link to={to} state={{ back }} className="slate-game" aria-label={label}>
+      <div className="slate-team">
+        <span className="slate-name">
+          <span className="sched-date">{monthDay(game.date)}</span>
+          <span className="sched-where">{away ? '@' : 'vs'}</span>
+          <TeamLogo id={opp.id} size={22} />
+          <b>{opp.name}</b>
+          {opp.rank && <small>{opp.rank}</small>}
+          {!detailed && (
+            <span className="slate-aside">
+              {/* Hidden whole when there's no room, so the space matters. */}
+              {' '}
+              <span>
+                {state === 'final' ? overtime : statusText(game).replace(/:00(?=\s?[AP]M)/i, '')}
+                {tv && <span className="sched-tv"> · {tv}</span>}
+              </span>
             </span>
           )}
         </span>
+        <span className="sched-score">{played ? me.score && `${me.score}–${opp.score}` : proj && `${proj.score}–${proj.oppScore}`}</span>
+        {state === 'final'
+          ? <span className={me.winner ? 'sched-win' : 'sched-loss'}>{me.winner ? 'W' : 'L'}</span>
+          : <span className={proj && proj.chance >= 0.5 ? 'sched-fav' : 'sched-chance'}>{proj && formatChance(proj.chance)}</span>}
+      </div>
+      {detailed && (
+        <div className="slate-note">
+          <span className={state}>{statusText(game)}</span>
+          {[tv, game.note].filter(Boolean).map((t) => ` · ${t}`)}
+        </div>
       )}
-      <ChevronRight className="chevron" />
     </Link>
   )
 }

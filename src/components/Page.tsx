@@ -16,6 +16,7 @@ export function Page({
   subtitle,
   large,
   wide,
+  ownHeading,
   leading,
   trailing,
   children,
@@ -25,12 +26,14 @@ export function Page({
   large?: boolean
   /** Use a wider column on big screens (box scores). */
   wide?: boolean
+  /** The content opens with the title itself, so the bar only shows it after scrolling. */
+  ownHeading?: boolean
   leading?: ReactNode
   trailing?: ReactNode
   children: ReactNode
 }) {
   const [scrolled, setScrolled] = useState(false)
-  const [titleInBar, setTitleInBar] = useState(!large)
+  const [titleInBar, setTitleInBar] = useState(!large && !ownHeading)
   const bar = useRef<HTMLElement>(null)
   const largeTitle = useRef<HTMLHeadingElement>(null)
 
@@ -43,6 +46,7 @@ export function Page({
     const update = () => {
       frame = 0
       setScrolled(window.scrollY > 1)
+      if (ownHeading) setTitleInBar(window.scrollY > 48)
       if (large && largeTitle.current && bar.current) {
         const barBottom = bar.current.getBoundingClientRect().bottom
         const titleRect = largeTitle.current.getBoundingClientRect()
@@ -60,14 +64,14 @@ export function Page({
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
     }
-  }, [large])
+  }, [large, ownHeading])
 
   return (
     <>
       <header ref={bar} className={`navbar ${scrolled ? 'scrolled' : ''} ${wide ? 'wide' : ''} ${large && !leading && !trailing ? 'toolbar-empty' : ''}`}>
         <div className="navbar-inner">
           <div className="navbar-leading">{leading}</div>
-          <div className={`navbar-title ${titleInBar ? 'shown' : ''}`} aria-hidden={large || undefined}>
+          <div className={`navbar-title ${titleInBar ? 'shown' : ''}`} aria-hidden={large || ownHeading || undefined}>
             {title}
           </div>
           <div className="navbar-trailing">{trailing}</div>

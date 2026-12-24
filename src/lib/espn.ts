@@ -404,14 +404,17 @@ export function secondsLeft(period: number, clock: number): number {
  * A game without a start time is checked every half hour through its whole day.
  * Null when nothing is left to change.
  */
+export function awaitingTip(g: Game, now = Date.now()): boolean {
+  // ESPN can leave a called-off game as upcoming forever; stop waiting for it. With no start time
+  // set, the date is only midnight Eastern on game day, so allow for a tip-off at the end of it.
+  return g.state === 'pre' && g.date != null && g.date.getTime() - now > (g.timeValid === false ? -30 : -6) * 3_600_000
+}
+
 export function refreshDelay(games: Game[], now = Date.now()): number | null {
   if (games.some((g) => g.state === 'live')) return 20_000
   const waits = games
-    .filter((g) => g.state === 'pre' && g.date)
+    .filter((g) => awaitingTip(g, now))
     .map((g) => ({ wait: g.date!.getTime() - now, tbd: g.timeValid === false }))
-    // ESPN can leave a called-off game as upcoming forever; stop waiting for it. With no start time
-    // set, the date is only midnight Eastern on game day, so allow for a tip-off at the end of it.
-    .filter(({ wait, tbd }) => wait > (tbd ? -30 : -6) * 3_600_000)
     .map(({ wait, tbd }) => (tbd && wait < 0 ? 30 * 60_000 : wait))
   return waits.length ? Math.min(30 * 60_000, Math.max(60_000, Math.min(...waits))) : null
 }

@@ -6,17 +6,17 @@ Scores come straight from ESPN's public site API in the browser; there's no back
 
 ## Features
 
-- **Scores** — any game day of the season via the date strip or calendar; filter by All / Live / Top 25 / Close; any conference or the NCAA Tournament. Live games refresh every 20 seconds.
-- **Predictions** — our model's projected score and the favored team's win probability on scoreboard cards, separate from sportsbook odds. Finished games keep the pick saved before tip-off; games before December 23, 2026 have none.
+- **Scores** — one compact table, two lines per game, grouped into live games, upcoming games by tip-off time, and finals. Any game day of the season via the date strip or calendar; filter by All / Live / Top 25 / Close; any conference or the NCAA Tournament. Live games refresh every 20 seconds.
+- **Predictions** — our model's projected score and the favored team's win probability in the scoreboard's Ours and Win columns, separate from sportsbook odds. Finished games keep the pick saved before tip-off; games before December 23, 2026 have none.
 - **Game** — line score, venue/TV, box score per team, team stat comparison, play-by-play (all or scoring only), and a shot chart for each team or player (where ESPN has shot locations). Projected scores from our model (or the betting line) before tip-off; upsets are flagged.
-- **Odds** — ESPN's sportsbook line on every game that has one: the spread on each score row (with who covered once it's final; the scoreboard drops its odds at tip-off, so those lines come from ESPN's score-ticker feed), and on the game page the spread, total and moneyline with their prices, where the line opened, and the winning side of each bet once the game ends.
+- **Odds** — ESPN's sportsbook line on every game that has one: the favorite's spread on each score row (once it's final, the spread of the team that covered; the scoreboard drops its odds at tip-off, so those lines come from ESPN's score-ticker feed), and on the game page the spread, total and moneyline with their prices, where the line opened, and the winning side of each bet once the game ends.
 - **Game flow and win probability** — a score-margin chart from the play-by-play (hover for the score at any moment), with a Win % view. Before and during games, a win probability bar starts from our model's pregame chance (or the betting line when it has none) and updates with the score and time left. Games with neither use ESPN's own live estimate.
 - **Players** — tap a name in a box score or roster for a player's bio, season averages, game log for any season, and career averages. This season's card adds advanced stats with each one's percentile among D-I regulars.
-- **Player leaderboard** — Rankings → Players sorts everyone by any of those stats, filtered by position, conference and minutes, with search.
-- **Compare players** — two players side by side in every stat, from the leaderboard or any player card. The address holds both, so it can be shared.
+- **Player finder** — the Players tab filters everyone by any mix of stats (at least or at most a value), position, class, height, conference and minutes, with a few ready-made starting points such as rim protectors. Tap a column to sort by it. The address holds the filters, so a list can be shared. A player with too few attempts can't pass a limit on that stat.
+- **Compare players** — two players side by side in every stat, from the Players tab or any player card. The address holds both, so it can be shared.
 - **Rankings** — opens on our own HoopsDB ratings, sortable and filtered by conference, with each conference's place by average rating. Also has the AP and Coaches polls with movement and others receiving votes, plus a T-Rank view with adjusted offense, defense and tempo, sortable by each, and "Overrated / Underrated by AP" sorts that rank the biggest gaps between the AP poll and T-Rank.
 - **Standings** — every conference's standings for any season: conference record, games behind, overall, home/away and streak. Opens on your first starred team's conference.
-- **Teams** — searchable list of every D-I team; schedule and roster for any season back to 2002–03. Upcoming games show our model's projected score and win chance, and the team header shows our ratings with national ranks and a projected final record (wins so far plus the sum of our win chances in games left). A Stats tab compares what the team does and allows with the D-I average, with national ranks: four factors, shooting, shot selection, scoring mix and play types. Star a team to pin its games to the top of Scores (saved in the browser).
+- **Teams** — searchable list of every D-I team; schedule and roster for any season back to 2002–03. The schedule is one line per game in date order, with the next game marked. Upcoming games show our model's projected score and win chance, and the team header shows our ratings with national ranks and a projected final record (wins so far plus the sum of our win chances in games left). A Stats tab compares what the team does and allows with the D-I average, with national ranks: four factors, shooting, shot selection, scoring mix and play types. Star a team to pin its games to the top of Scores (saved in the browser).
 
 Phones get a bottom tab bar; wide screens get branded top navigation and a two-column scoreboard. Light and dark mode follow the system.
 
@@ -71,7 +71,7 @@ src/
   lib/hooks.ts       data loading with cache + live polling, persisted settings, favorites
   lib/directory.ts   bundled team/conference lists
   components/        navigation bar, segmented control, lists, menus, sheets, icons
-  pages/             Scores, Rankings, Standings, Teams, Team, Game
+  pages/             Scores, Players, Rankings, Standings, Teams, Team, Game
   styles.css         light/dark colors, responsive scoreboard and shared components
 ```
 

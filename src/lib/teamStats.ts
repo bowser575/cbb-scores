@@ -34,7 +34,7 @@ export const TEAM_STAT_GROUPS: { name: string; unit?: string; stats: TeamStat[] 
   },
   {
     name: 'Situations',
-    unit: 'effective FG%',
+    unit: 'eFG%',
     stats: [
       { key: 'fast', label: 'Fast break', good: 'high' },
       { key: 'half', label: 'Half court', good: 'high' },
@@ -43,7 +43,7 @@ export const TEAM_STAT_GROUPS: { name: string; unit?: string; stats: TeamStat[] 
     ],
   },
   {
-    name: 'Shot selection',
+    name: 'Shot mix',
     unit: '% of shots',
     stats: [
       { key: 'threeRate', label: '3-pointers' },

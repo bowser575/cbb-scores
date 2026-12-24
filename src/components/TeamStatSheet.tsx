@@ -25,12 +25,16 @@ function Cell({ stat, rated, span, format = (v) => v.toFixed(1) }: { stat: Ranke
   )
 }
 
+/** Each group repeats the column headings, so they're always near the numbers. */
 const Group = ({ name, unit }: { name: string; unit?: string }) => (
   <tr className="tstats-group">
-    <th colSpan={4} scope="rowgroup">
+    <th scope="rowgroup">
       {name}
       {unit && <small> · {unit}</small>}
     </th>
+    <td aria-hidden>Offense</td>
+    <td aria-hidden>Defense</td>
+    <td aria-hidden>D-I avg</td>
   </tr>
 )
 
@@ -56,11 +60,11 @@ export function TeamStatSheet({ teamId, season, model }: { teamId: string; seaso
   const national = model && averages(model)
   const all = model?.teams ?? []
   return (
-    <section className="card">
+    <section className="slate">
       <table className="tstats">
         <thead>
-          <tr>
-            <td />
+          <tr className="tstats-group">
+            <th>Overall</th>
             <th scope="col">Offense</th>
             <th scope="col">Defense</th>
             <th scope="col">D-I avg</th>
@@ -95,10 +99,14 @@ export function TeamStatSheet({ teamId, season, model }: { teamId: string; seaso
         ))}
       </table>
       <p className="tstats-note">
-        Defense is what opponents do against them. The small number is the D-I rank: first is best in colored stats (orange is good, blue is poor) and highest in the
-        rest. FT rate is free throws tried per 100 shots, and schedule is the average opponent’s net rating. Fast breaks are shots within 6 seconds of a rebound or steal, and half court is every other shot. {line.games} game{line.games === 1 ? '' : 's'} against D-I
+        The small number is the D-I rank: first is best in colored stats (orange is good, blue is poor) and highest in the rest. {line.games} game{line.games === 1 ? '' : 's'} against D-I
         teams through {longDate(new Date(`${data.through}T12:00:00`))}.
       </p>
+      <details className="tstats-note">
+        <summary>What the stats mean</summary>
+        Defense is what opponents do against them. Effective FG% (eFG%) counts a made three as one and a half baskets. FT rate is free throws tried per 100 shots, and schedule is the average opponent’s net rating. Fast breaks are
+        shots within 6 seconds of a rebound or steal, and half court is every other shot.
+      </details>
     </section>
   )
 }

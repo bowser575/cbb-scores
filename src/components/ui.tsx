@@ -181,10 +181,6 @@ export function UpsetBadge({ live }: { live?: boolean }) {
   )
 }
 
-export function Rank({ rank }: { rank: number | null }) {
-  return rank ? <span className="rank">{rank}</span> : null
-}
-
 /** Shown under the screens with team logos and betting lines. */
 export function Disclaimer({ aboveFab }: { aboveFab?: boolean }) {
   return (

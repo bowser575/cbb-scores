@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { MonthCalendar } from '../components/DatePicker'
-import { GameRow } from '../components/GameRow'
+import { GameList } from '../components/GameList'
 import { Basketball, Calendar, ChevronLeft, ChevronRight, WifiSlash } from '../components/icons'
 import { Disclaimer, Empty, GlassButton, Sheet, Spinner } from '../components/ui'
 import { conferenceItems } from '../lib/directory'
@@ -19,7 +19,7 @@ const GROUPS = [
   ...conferenceItems,
 ]
 const FILTERS = [
-  { value: 'all', label: 'All games' },
+  { value: 'all', label: 'All' },
   { value: 'live', label: 'Live' },
   { value: 'top25', label: 'Top 25' },
   { value: 'close', label: 'Close' },
@@ -85,7 +85,10 @@ export function ScoresPage() {
 
   const visible = useMemo(() => {
     const sorted = [...games].sort(
-      (a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state] || (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0),
+      (a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state]
+        // A game with no start time set is dated midnight, but belongs after the ones with times.
+        || (a.state === 'pre' ? Number(b.timeValid) - Number(a.timeValid) : 0)
+        || (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0),
     )
     if (filter === 'top25') return sorted.filter((g) => g.away.rank != null || g.home.rank != null)
     if (filter === 'close') return sorted.filter((g) => (g.state === 'live' || g.state === 'final') && (margin(g) ?? 99) <= 5)
@@ -95,9 +98,10 @@ export function ScoresPage() {
 
   const mine = visible.filter((g) => favorites.has(g.away.id) || favorites.has(g.home.id))
   const rest = visible.filter((g) => !mine.includes(g))
-  const rows = (games: Game[]) => games.map((g) => (
-    <GameRow key={g.id} game={g} to={`/scores/game/${g.id}`} back="Scoreboard" card prediction={projectionFor(g, g.away.id, predictions)} />
-  ))
+  // Keep the columns while predictions load, and drop them on days that have none.
+  const ours = (!predictions && !predictionError) || visible.some((g) => projectionFor(g, g.home.id, predictions))
+  const hasLines = visible.some((g) => g.odds?.spread != null)
+  const list = (games: Game[]) => <GameList games={games} back="Scoreboard" predictions={predictions} ours={ours} lines={hasLines} />
 
   const date = selected ? fromYMD(selected) : null
   const isToday = selected === todayYMD()
@@ -106,14 +110,16 @@ export function ScoresPage() {
     const center = date ?? fromYMD(todayYMD())!
     return new Date(center.getFullYear(), center.getMonth(), center.getDate() + i - 3)
   })
-  const filterLabel = FILTERS.find((f) => f.value === filter)?.label ?? 'All games'
+  const count = error ? 'Scores unavailable' : data ? `${visible.length} ${visible.length === 1 ? 'game' : 'games'}` : 'Loading scores'
 
   return (
     <div className="content scoreboard">
       <div className="scoreboard-heading">
-        <div><h1>Scoreboard</h1><p>Men’s college basketball</p></div>
+        <div>
+          <h1>Scoreboard</h1>
+          <p>{dateLabel} · <span aria-live="polite">{count}</span></p>
+        </div>
         <div className="scoreboard-date">
-          <span>{dateLabel}</span>
           {selected && !isToday && (
             <button className="today-button" onClick={() => setDay(todayYMD())}>Today</button>
           )}
@@ -157,12 +163,6 @@ export function ScoresPage() {
           {GROUPS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
         </select>
       </div>
-      <div className="scoreboard-section-title">
-        <h2>{filterLabel}</h2>
-        <span aria-live="polite">
-          {data && !error ? `${visible.length} ${visible.length === 1 ? 'game' : 'games'}` : error ? 'Scores unavailable' : 'Loading scores'}
-        </span>
-      </div>
       {error ? (
         <Empty
           icon={<WifiSlash />}
@@ -189,22 +189,22 @@ export function ScoresPage() {
           {mine.length > 0 && (
             <section className="scoreboard-group">
               <h2>My Teams</h2>
-              <div className="score-grid">{rows(mine)}</div>
+              {list(mine)}
             </section>
           )}
           {rest.length > 0 && (
             <section className="scoreboard-group">
               {mine.length > 0 && <h2>More games</h2>}
-              <div className="score-grid">{rows(rest)}</div>
+              {list(rest)}
             </section>
           )}
         </>
       )}
 
       <p className="torvik-credit">
-        Predictions from <Link to="/rankings">our own model</Link>, made before tip-off.
+        “Ours” is the score predicted by <Link to="/rankings">our own model</Link> before tip-off.
         {predictions ? ` Updated ${new Date(predictions.updatedAt).toLocaleString()}.` : predictionError ? ' Predictions temporarily unavailable.' : ' Loading predictions…'}
-        {' '}They use no sportsbook odds.
+        {' '}The model uses no sportsbook odds.
       </p>
       <Disclaimer />
 
