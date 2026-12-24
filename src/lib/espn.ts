@@ -782,12 +782,6 @@ export function isUpset(g: Game): boolean {
   return (lead.rank ?? 99) - trail.rank >= 3
 }
 
-export function margin(g: Game): number | null {
-  const a = Number.parseInt(g.away.score)
-  const h = Number.parseInt(g.home.score)
-  return Number.isFinite(a) && Number.isFinite(h) ? Math.abs(a - h) : null
-}
-
 /* ---------- logos ---------- */
 
 /** Sized through ESPN's image combiner; dark mode uses ESPN's dark-background variants. */

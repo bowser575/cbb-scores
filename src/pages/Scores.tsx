@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { MonthCalendar } from '../components/DatePicker'
 import { GameList } from '../components/GameList'
-import { Basketball, Calendar, ChevronLeft, ChevronRight, WifiSlash } from '../components/icons'
+import { Basketball, Calendar, ChevronDown, ChevronLeft, ChevronRight, WifiSlash } from '../components/icons'
 import { Disclaimer, Empty, GlassButton, Sheet, Spinner } from '../components/ui'
 import { conferenceItems } from '../lib/directory'
-import { ALL_DIVISION_I, lines, margin, NCAA_TOURNAMENT, refreshDelay, scoreboard, type Game } from '../lib/espn'
+import { ALL_DIVISION_I, lines, NCAA_TOURNAMENT, refreshDelay, scoreboard, type Game } from '../lib/espn'
 import { fromYMD, todayYMD, ymd } from '../lib/format'
 import { useFavorites, useResource, useStored } from '../lib/hooks'
 import { modelFeed, projectionFor } from '../lib/model'
@@ -20,9 +20,7 @@ const GROUPS = [
 ]
 const FILTERS = [
   { value: 'all', label: 'All' },
-  { value: 'live', label: 'Live' },
   { value: 'top25', label: 'Top 25' },
-  { value: 'close', label: 'Close' },
 ] as const
 
 const STATE_ORDER = { live: 0, pre: 1, final: 2, off: 3 }
@@ -37,10 +35,9 @@ export function ScoresPage() {
   const requested = params.get('d')
   // Read the previous single-choice preference as the fallback for the new independent controls.
   const [legacyView] = useStored<View>('view', ALL_DIVISION_I)
-  const [filter, setFilter] = useStored<string>(
-    'score-filter',
-    ['top25', 'close', 'live'].includes(legacyView) ? legacyView : 'all',
-  )
+  const [storedFilter, setFilter] = useStored<string>('score-filter', legacyView)
+  // Browsers may still have a filter saved that no longer exists.
+  const filter = storedFilter === 'top25' ? 'top25' : 'all'
   const [group, setGroup] = useStored<string>(
     'score-group',
     GROUPS.some((g) => g.value === legacyView) ? legacyView : ALL_DIVISION_I,
@@ -91,8 +88,6 @@ export function ScoresPage() {
         || (a.date?.getTime() ?? 0) - (b.date?.getTime() ?? 0),
     )
     if (filter === 'top25') return sorted.filter((g) => g.away.rank != null || g.home.rank != null)
-    if (filter === 'close') return sorted.filter((g) => (g.state === 'live' || g.state === 'final') && (margin(g) ?? 99) <= 5)
-    if (filter === 'live') return sorted.filter((g) => g.state === 'live')
     return sorted
   }, [games, filter])
 
@@ -140,28 +135,34 @@ export function ScoresPage() {
             aria-pressed={ymd(d) === selected}
             aria-label={d.toDateString()}
           >
-            <span>{d.toLocaleDateString(undefined, { weekday: 'short' })}</span><strong>{d.getDate()}</strong>
+            <span>{ymd(d) === todayYMD() ? 'Today' : d.toLocaleDateString(undefined, { weekday: 'short' })}</span><strong>{d.getDate()}</strong>
           </button>
         ))}
         <button className="date-step" onClick={() => step(1)} disabled={!selected} aria-label="Next game day">
           <ChevronRight />
+        </button>
+        {/* Phones have no heading, so this shows the month and opens the calendar. */}
+        <button className="date-day date-month" onClick={() => setPicking(true)} aria-label="Go to date">
+          <span>{(date ?? fromYMD(todayYMD())!).toLocaleDateString(undefined, { month: 'short' })}</span><Calendar />
         </button>
       </div>
       <div className="score-filters" role="group" aria-label="Filter games">
         {FILTERS.map((f) => (
           <button
             key={f.value}
-            className="score-filter"
+            className="chip"
             aria-pressed={filter === f.value}
             onClick={() => setFilter(f.value)}
           >
             {f.label}
-            {f.value === 'live' && data ? ` · ${data.games.filter((g) => g.state === 'live').length}` : ''}
           </button>
         ))}
-        <select aria-label="Conference or tournament" value={group} onChange={(e) => setGroup(e.target.value)}>
-          {GROUPS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
-        </select>
+        <label className={`chip ${group === ALL_DIVISION_I ? '' : 'on'}`}>
+          {group === ALL_DIVISION_I ? 'Conference' : GROUPS.find((g) => g.value === group)?.label} <ChevronDown />
+          <select aria-label="Conference or tournament" value={group} onChange={(e) => setGroup(e.target.value)}>
+            {GROUPS.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
+          </select>
+        </label>
       </div>
       {error ? (
         <Empty
@@ -176,13 +177,7 @@ export function ScoresPage() {
         <Empty
           icon={<Basketball />}
           title="No Games"
-          message={
-            filter === 'top25'
-              ? 'No Top 25 teams play on this day.'
-              : filter === 'close'
-                ? 'No close games (5 points or fewer) yet.'
-                : filter === 'live' ? 'No live games right now on this day.' : 'No games on this day.'
-          }
+          message={filter === 'top25' ? 'No Top 25 teams play on this day.' : 'No games on this day.'}
         />
       ) : (
         <>

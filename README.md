@@ -6,7 +6,7 @@ Scores come straight from ESPN's public site API in the browser; there's no back
 
 ## Features
 
-- **Scores** — one compact table, two lines per game, grouped into live games, upcoming games by tip-off time, and finals. Any game day of the season via the date strip or calendar; filter by All / Live / Top 25 / Close; any conference or the NCAA Tournament. Live games refresh every 20 seconds.
+- **Scores** — one compact table, two lines per game, grouped into live games, upcoming games by tip-off time, and finals. Any game day of the season via the date strip or calendar; filter by Top 25, any conference or the NCAA Tournament. Live games refresh every 20 seconds.
 - **Predictions** — our model's projected score and the favored team's win probability in the scoreboard's Ours and Win columns, separate from sportsbook odds. Finished games keep the pick saved before tip-off; games before December 23, 2026 have none.
 - **Game** — line score, venue/TV, box score per team, team stat comparison, play-by-play (all or scoring only), and a shot chart for each team or player (where ESPN has shot locations). Projected scores from our model (or the betting line) before tip-off; upsets are flagged.
 - **Odds** — ESPN's sportsbook line on every game that has one: the favorite's spread on each score row (once it's final, the spread of the team that covered; the scoreboard drops its odds at tip-off, so those lines come from ESPN's score-ticker feed), and on the game page the spread, total and moneyline with their prices, where the line opened, and the winning side of each bet once the game ends.
