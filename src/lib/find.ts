@@ -20,7 +20,6 @@ export const PAGES: PageInfo[] = [
   { title: 'Coaches Poll', to: '/rankings?list=usa', words: 'rankings usa' },
   { title: 'T-Rank', to: '/rankings?list=trank', words: 'rankings trank torvik bart' },
   { title: 'Standings', to: '/standings', words: 'conferences' },
-  { title: 'My Teams', to: '/teams', words: 'favorites starred' },
 ]
 const CONFERENCE_PAGES: PageInfo[] = conferenceItems.flatMap(({ value, label }) => [
   { title: `${label} standings`, to: `/standings?conf=${value}` },

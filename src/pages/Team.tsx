@@ -17,7 +17,7 @@ import { formatChance } from '../lib/torvik'
 const TABS = ['schedule', 'stats', 'roster'] as const
 
 export function TeamPage() {
-  const { id = '', tab: navTab = 'teams' } = useParams()
+  const { id = '', tab: navTab = 'scores' } = useParams()
   const info = teamsById.get(id)
   const favorites = useFavorites()
   const [tab, setTab] = useChoice('view', TABS)

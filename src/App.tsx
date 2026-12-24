@@ -21,7 +21,7 @@ import { RankingsPage } from './pages/Rankings'
 import { ScoresPage } from './pages/Scores'
 import { StandingsPage } from './pages/Standings'
 import { TeamPage } from './pages/Team'
-import { SearchPage, TeamsPage } from './pages/Teams'
+import { SearchPage } from './pages/Search'
 
 const ROOTS: TabId[] = [...TABS.map((t) => t.id), 'search']
 const tabOf = (pathname: string): TabId => ROOTS.find((id) => pathname.startsWith(`/${id}`)) ?? 'scores'
@@ -91,7 +91,7 @@ function Layout() {
                   openTab(t.id)
                 }}
               >
-                {t.icon(t.id === tab)}
+                {t.icon()}
                 <span>{t.label}</span>
                 {t.id === 'search' && <kbd aria-hidden>{SHORTCUT}</kbd>}
               </a>
@@ -134,7 +134,6 @@ export const router = createHashRouter([
       { path: 'players', element: <PlayersPage /> },
       { path: 'rankings', element: <RankingsPage /> },
       { path: 'standings', element: <StandingsPage /> },
-      { path: 'teams', element: <TeamsPage /> },
       { path: 'search', element: <SearchPage /> },
       { path: ':tab/game/:id', element: <GamePage /> },
       { path: ':tab/team/:id', element: <TeamPage /> },

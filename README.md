@@ -77,7 +77,7 @@ src/
   lib/find.ts        search over teams, players and pages
   lib/directory.ts   bundled team/conference lists
   components/        navigation bar, segmented control, lists, menus, sheets, icons
-  pages/             Scores, Players, Rankings, Standings, Teams, Team, Game
+  pages/             Scores, Players, Rankings, Standings, Search, Team, Game
   styles.css         light/dark colors, responsive scoreboard and shared components
 ```
 

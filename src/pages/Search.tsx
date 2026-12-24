@@ -1,5 +1,4 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { ClearCircle, Search, Star } from '../components/icons'
 import { Page } from '../components/Page'
 import { Empty, Row, Section, TeamLogo } from '../components/ui'
@@ -7,32 +6,6 @@ import { splitName, teams, teamsById, type TeamInfo } from '../lib/directory'
 import { find } from '../lib/find'
 import { useFavorites, useResource } from '../lib/hooks'
 import { playerFeed } from '../lib/players'
-
-/** Starred teams. Their games are pinned to the top of Scores. */
-export function TeamsPage() {
-  const favorites = useFavorites()
-  const navigate = useNavigate()
-  const mine = teams.filter((t) => favorites.has(t.id))
-
-  return (
-    <Page title="My Teams" large subtitle={mine.length ? `${mine.length} starred` : undefined}>
-      {mine.length ? (
-        <Section footer="Games involving these teams are pinned to the top of Scores.">
-          {mine.map((t) => (
-            <TeamRow key={t.id} team={t} tab="teams" back="My Teams" />
-          ))}
-        </Section>
-      ) : (
-        <Empty
-          icon={<Star />}
-          title="No Teams Yet"
-          message="Find a team and tap the star to follow it. Its games will show first in Scores."
-          action={{ label: 'Search Teams', onClick: () => navigate('/search') }}
-        />
-      )}
-    </Page>
-  )
-}
 
 // Survives leaving the screen, so coming back from a team keeps the search.
 let lastQuery = ''
@@ -82,7 +55,7 @@ export function SearchPage() {
       {found.teams.length > 0 && (
         <Section header={term ? 'Teams' : 'All Teams'}>
           {found.teams.map((t) => (
-            <TeamRow key={t.id} team={t} starred={favorites.has(t.id)} tab="search" back="Search" />
+            <TeamRow key={t.id} team={t} starred={favorites.has(t.id)} />
           ))}
         </Section>
       )}
@@ -112,10 +85,10 @@ export function SearchPage() {
   )
 }
 
-function TeamRow({ team, starred, tab, back }: { team: TeamInfo; starred?: boolean; tab: string; back: string }) {
+function TeamRow({ team, starred }: { team: TeamInfo; starred: boolean }) {
   const { school, mascot } = splitName(team)
   return (
-    <Row to={`/${tab}/team/${team.id}`} state={{ back }} inset={60}>
+    <Row to={`/search/team/${team.id}`} state={{ back: 'Search' }} inset={60}>
       <TeamLogo id={team.id} size={30} />
       <span className="team-line">
         <span className="title">{school}</span>
