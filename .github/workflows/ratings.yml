@@ -66,3 +66,33 @@ jobs:
             git commit -m "Ratings and picks, $(date -u +'%Y-%m-%d %H:%M') UTC"
             git push origin ratings-data
           fi
+      # Only the owner’s main branch can record a private comparison. Publish first so a
+      # missing key, data outage or failed comparison does not block public ratings.
+      - name: Open the private forecast log
+        id: trial
+        if: steps.check.outputs.due == 'true' && github.ref == 'refs/heads/main' && github.repository == 'bowser575/cbb-scores'
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          repository: bowser575/cbb-scores-trial
+          ref: main
+          ssh-key: ${{ secrets.HOOPSDB_TRIAL_DEPLOY_KEY }}
+          path: private-trial
+          show-progress: false
+      - name: Record the private comparison
+        if: steps.trial.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 4
+        working-directory: private-trial
+        shell: bash
+        run: |
+          # The log advances daily. Run only the reviewed code and preseason states.
+          if [[ "$(git rev-parse HEAD:engine)" != a127d06a76d3c102b06511510aa667b8ab511e83 ]]; then
+            echo "::warning::Private forecast code changed. Review it before resuming."
+            exit 1
+          fi
+          if ! bash engine/record.sh "$GITHUB_WORKSPACE" 2>"$RUNNER_TEMP/private-trial.log"; then
+            echo "::warning::Private forecast recording failed. Check the private log before the next game."
+            exit 1
+          fi
