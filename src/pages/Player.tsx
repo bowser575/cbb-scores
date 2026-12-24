@@ -7,6 +7,7 @@ import { PlayerCard } from '../components/PlayerCard'
 import { CardSkeleton, RowsSkeleton } from '../components/Skeleton'
 import { Empty, Headshot, Menu, TeamLogo } from '../components/ui'
 import { careerStats, gameLog, player, type CareerStats, type GameLog } from '../lib/espn'
+import { teamTint } from '../lib/colors'
 import { monthDay, Season } from '../lib/format'
 import { useAddress } from '../lib/address'
 import { useResource } from '../lib/hooks'
@@ -65,7 +66,7 @@ export function PlayerPage() {
     >
       {p ? (
         <>
-          <section className="card player-header">
+          <section className="band player-header tinted" style={teamTint(p.teamId ?? '')}>
             <Headshot key={id} src={p.headshot} />
             <div className="player-id">
               <div className="team-name">{p.name}</div>
@@ -104,7 +105,7 @@ function Headline({ career, season }: { career: CareerStats; season: number }) {
   const row = career.seasons.find((s) => s.season === season)
   if (!row) return null
   return (
-    <section className="card torvik-outlook">
+    <section className="torvik-outlook">
       {HEADLINE.map(([label, name]) => {
         const at = career.labels.indexOf(label)
         return at < 0 ? null : (

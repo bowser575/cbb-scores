@@ -28,7 +28,7 @@ export function StandingsPage() {
   const items = [...(data ?? [])].sort((a, b) => a.short.localeCompare(b.short)).map((c) => ({ value: c.id, label: c.short }))
 
   return (
-    <Page
+    <Page wide
       title={conference?.short ?? 'Standings'}
       heading={
         items.length > 0 && conference && (

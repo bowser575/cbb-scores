@@ -50,14 +50,13 @@ export function Segmented<T extends string | boolean>({
 }) {
   const index = Math.max(0, options.findIndex((o) => o.value === value))
   return (
-    <div className="seg" role="radiogroup" aria-label={label} style={{ '--n': options.length, '--i': index } as CSSProperties}>
-      <span className="seg-thumb" aria-hidden />
+    <div className="seg" role="radiogroup" aria-label={label}>
       {options.map((o, i) => (
         <button
           key={String(o.value)}
           role="radio"
           aria-checked={i === index}
-          className={i === index ? 'on' : i === index + 1 ? 'after-on' : undefined}
+          className={i === index ? 'on' : undefined}
           onClick={() => onChange(o.value)}
         >
           {o.label}

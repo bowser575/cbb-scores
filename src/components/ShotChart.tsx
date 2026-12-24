@@ -1,5 +1,6 @@
 import { useState, type KeyboardEvent } from 'react'
 import { useChoice } from '../lib/address'
+import { teamTint } from '../lib/colors'
 import type { GameSummary, Play, Shot } from '../lib/espn'
 import { ChevronUpDown } from './icons'
 import { Menu, Segmented } from './ui'
@@ -72,7 +73,7 @@ export function ShotChart({ s }: { s: GameSummary }) {
           <ChevronUpDown className="updown" />
         </Menu>
       </div>
-      <section className="card shots">
+      <section className="card shots tinted" style={teamTint(team.id, team.color)}>
         <div className="shot-zones">
           {ZONES.map((z) => {
             const taken = shots.filter((p) => z.has(p.shot))

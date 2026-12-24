@@ -100,7 +100,7 @@ export function TeamStatSheet({ teamId, season, model }: { teamId: string; seaso
         ))}
       </table>
       <p className="tstats-note">
-        The small number is the D-I rank: first is best in colored stats (orange is good, blue is poor) and highest in the rest. {line.games} game{line.games === 1 ? '' : 's'} against D-I
+        The small number is the D-I rank: first is best in colored stats (red is good, blue is poor) and highest in the rest. {line.games} game{line.games === 1 ? '' : 's'} against D-I
         teams through {longDate(new Date(`${data.through}T12:00:00`))}.
       </p>
       <details className="tstats-note">

@@ -26,6 +26,7 @@ import {
   type Play,
   type TeamSide,
 } from '../lib/espn'
+import { teamTint } from '../lib/colors'
 import { useChoice } from '../lib/address'
 import { useResource } from '../lib/hooks'
 import { modelFeed, projectionFor } from '../lib/model'
@@ -118,8 +119,8 @@ function Header({
   const upset = isUpset(g)
 
   const teamCol = (t: TeamSide) => (
-    <Link to={`/${navTab}/team/${t.id}`} state={{ back }} className="gh-team">
-      <TeamLogo id={t.id} size={56} />
+    <Link to={`/${navTab}/team/${t.id}`} state={{ back }} className="gh-team tinted" style={teamTint(t.id, t.color)}>
+      <TeamLogo id={t.id} size={60} />
       <span className="gh-abbr">
         {t.rank && <span className="rank-badge">{t.rank}</span>}
         {t.abbr}
@@ -130,9 +131,9 @@ function Header({
 
   const score = (t: TeamSide, p?: number) =>
     g.state === 'pre' || g.state === 'off' ? (
-      <span className={`gh-score proj ${p == null ? 'hidden' : ''}`}>{p ?? ''}</span>
+      <span style={teamTint(t.id, t.color)} className={`gh-score tinted proj ${p == null ? 'hidden' : ''}`}>{p ?? ''}</span>
     ) : (
-      <span className={`gh-score ${g.state === 'final' && !t.winner ? 'lost' : ''}`}>{t.score}</span>
+      <span style={teamTint(t.id, t.color)} className={`gh-score tinted ${g.state === 'final' && !t.winner ? 'lost' : ''}`}>{t.score}</span>
     )
 
   return (
@@ -489,7 +490,7 @@ function Plays({ s }: { s: GameSummary }) {
   const [shown, setShown] = useChoice('plays', ['all', 'scoring'])
   const scoringOnly = shown === 'scoring'
   const g = s.game
-  const colors: Record<string, string> = { [g.away.id]: `#${g.away.color}`, [g.home.id]: `#${g.home.color}` }
+  const tints: Record<string, CSSProperties> = { [g.away.id]: teamTint(g.away.id, g.away.color), [g.home.id]: teamTint(g.home.id, g.home.color) }
 
   const sections: { period: string; plays: Play[] }[] = []
   for (const p of [...s.plays].reverse()) {
@@ -520,8 +521,8 @@ function Plays({ s }: { s: GameSummary }) {
             {sec.plays.map((p) => (
               <div
                 key={p.id}
-                className={`play ${p.scoring ? 'scoring' : ''}`}
-                style={{ '--team': (p.teamId && colors[p.teamId]) || 'transparent' } as CSSProperties}
+                className={`play tinted ${p.scoring ? 'scoring' : ''}`}
+                style={p.teamId ? tints[p.teamId] : undefined}
               >
                 <span className="play-clock num">{p.clock}</span>
                 <span className="play-bar" />

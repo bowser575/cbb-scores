@@ -1,6 +1,7 @@
 import { betResult, formatSpread, isUpset, lineLabel, statusText, type Game } from '../lib/espn'
 import { projectionFor, type ModelFeed } from '../lib/model'
 import { formatChance } from '../lib/torvik'
+import { teamTint } from '../lib/colors'
 import { Link } from './Link'
 import { TeamLogo, UpsetBadge } from './ui'
 
@@ -97,7 +98,7 @@ function GameLine({ game, back, predictions }: { game: Game; back: string; predi
     const detailHere = detail && homeSide === (upset && awayLeads)
     const predicted = pick && (homeSide ? pick.score : pick.oppScore)
     return (
-      <div className={`slate-team ${lead ? 'lead' : ''} ${state === 'final' && !lead ? 'lost' : ''}`}>
+      <div style={teamTint(team.id, team.color)} className={`slate-team tinted ${lead ? 'lead' : ''} ${state === 'final' && !lead ? 'lost' : ''}`}>
         <span className="slate-name">
           <TeamLogo id={team.id} size={22} />
           <b>{team.name}</b>

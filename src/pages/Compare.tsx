@@ -5,6 +5,7 @@ import { Link } from '../components/Link'
 import { BackButton, Page } from '../components/Page'
 import { CardSkeleton, RowsSkeleton } from '../components/Skeleton'
 import { Empty, Headshot, Row, Section, TeamLogo } from '../components/ui'
+import { teamTint } from '../lib/colors'
 import { teamsById } from '../lib/directory'
 import { longDate } from '../lib/format'
 import { useResource } from '../lib/hooks'
@@ -34,12 +35,11 @@ export function ComparePage() {
   }
 
   return (
-    <Page title="Compare Players" leading={<BackButton />}>
+    <Page title="Compare Players" leading={<BackButton />} wide>
       {feed ? (
         <>
           <section className="card cmp-head">
             <Side p={a} active={picking === 'a'} onChange={() => setChanging('a')} />
-            <span className="cmp-vs">vs.</span>
             <Side p={b} active={picking === 'b'} onChange={() => setChanging('b')} />
           </section>
           {picking ? (
@@ -77,10 +77,10 @@ function Side({ p, active, onChange }: { p?: PlayerStats; active: boolean; onCha
       </div>
     )
   return (
-    <div className="cmp-side">
+    <div className="cmp-side tinted" style={teamTint(p.team)}>
       <Headshot key={p.id} src={headshotURL(p)} />
       <Link className="cmp-name" to={`/${tab}/player/${p.id}`} state={{ back: 'Compare' }}>{p.name}</Link>
-      <span className="cmp-team"><TeamLogo id={p.team} size={18} />{teamsById.get(p.team)?.name ?? ''}</span>
+      <span className="cmp-team">{teamsById.get(p.team)?.name ?? ''}</span>
       <span className="cmp-sub">{[p.year, p.height, p.role].filter(Boolean).join(' · ')}</span>
       <span className="cmp-sub">{p.gp} games · {p.mpg.toFixed(1)} min</span>
       <button className={`cmp-change ${active ? 'on' : ''}`} onClick={onChange} aria-label={`Change ${p.name}`}>Change</button>
@@ -165,7 +165,7 @@ function Comparison({ a, b, feed }: { a: PlayerStats; b: PlayerStats; feed: Play
 function Half({ p, stat, feed, won, right }: { p: PlayerStats; stat: StatKey; feed: PlayerFeed; won: boolean; right?: boolean }) {
   const pct = feed.percentile(p, stat)
   return (
-    <span className={`cmp-half ${right ? 'right' : ''} ${won ? 'won' : ''}`}>
+    <span style={teamTint(p.team)} className={`cmp-half tinted ${right ? 'right' : ''} ${won ? 'won' : ''}`}>
       <span className="cmp-value num">
         <span className="sr-only">{p.name}: </span>
         <b>{formatStat(stat, p.values[stat])}</b>

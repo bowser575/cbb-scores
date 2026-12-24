@@ -6,6 +6,7 @@ import { BackButton, Page } from '../components/Page'
 import { TeamStatSheet } from '../components/TeamStatSheet'
 import { Empty, GlassButton, Menu, Row, Section, Segmented, TeamLogo } from '../components/ui'
 import { useAddress, useChoice } from '../lib/address'
+import { teamTint } from '../lib/colors'
 import { splitName, teamsById } from '../lib/directory'
 import { awaitingTip, hasPlayerPage, refreshDelay, roster, schedule, statusText, type Game, type Roster, type TeamSchedule } from '../lib/espn'
 import { monthDay, Season } from '../lib/format'
@@ -35,7 +36,7 @@ export function TeamPage() {
   const subtitle = [names?.mascot, teamSubtitle(sched.data, id)].filter(Boolean).join(' · ')
 
   return (
-    <Page
+    <Page wide
       title={title}
       ownHeading
       leading={<BackButton />}
@@ -62,8 +63,8 @@ export function TeamPage() {
         </>
       }
     >
-      <section className="team-header">
-        <TeamLogo id={id} size={48} />
+      <section className="band team-header tinted" style={teamTint(id)}>
+        <TeamLogo id={id} size={72} />
         <div>
           <div className="team-name">{names?.school ?? title}</div>
           <div className="team-sub">{subtitle}</div>
@@ -183,10 +184,14 @@ function ScheduleList({ result, teamId, season, navTab, back, feed }: { result: 
               <h3 className={label.toLowerCase()}>{label}</h3>
               {columns(label, games).map((c, i) => <span key={i}>{c}</span>)}
             </div>
+            {/* Wide screens run a long list down two columns; the second needs its own headings. */}
+            {games.length > 3 && <div className="slate-head-2" aria-hidden><span />{columns(label, games).map((c, i) => <span key={i}>{c}</span>)}</div>}
           </div>
-          {games.map((g) => (
-            <ScheduleRow key={g.id} game={g} teamId={teamId} to={`/${navTab}/game/${g.id}`} back={back} feed={feed} detailed={g === next || g.state === 'live'} />
-          ))}
+          <div className={games.length > 3 ? 'sched-games' : undefined}>
+            {games.map((g) => (
+              <ScheduleRow key={g.id} game={g} teamId={teamId} to={`/${navTab}/game/${g.id}`} back={back} feed={feed} detailed={g === next || g.state === 'live'} />
+            ))}
+          </div>
         </section>
       ))}
     </div>

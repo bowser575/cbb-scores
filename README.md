@@ -1,6 +1,6 @@
 # CBB Scores
 
-Men's college basketball scores, rankings, and teams — a responsive React scoreboard with ESPN team logos and a restrained orange accent.
+Men's college basketball scores, rankings, and teams — a responsive React scoreboard with ESPN team logos. The page is black or white and the teams supply the color.
 
 Scores come straight from ESPN's public site API in the browser; there's no backend. Our own ratings and predictions come from a file that a scheduled job publishes, and Bart Torvik's ratings are fetched during deployment and served as a cached static file.
 
@@ -71,6 +71,7 @@ Percentiles are computed in the browser among players with at least 25% of their
 src/
   lib/espn.ts        ESPN endpoints and parsing (ported from the iOS app)
   lib/hooks.ts       data loading with cache + live polling, persisted settings, favorites
+  lib/colors.ts      team colors, with text that reads on each and a version for dark mode
   lib/address.ts     tabs, filters and sorts kept in the address
   lib/taps.ts        keeps quick taps working while a page slides in
   lib/find.ts        search over teams, players and pages

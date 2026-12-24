@@ -1,5 +1,6 @@
 import { useId, useMemo, useState, type CSSProperties, type PointerEvent } from 'react'
 import { secondsLeft, type Game, type Play } from '../lib/espn'
+import { matchupTint } from '../lib/colors'
 import { formatChance, liveHomeChance } from '../lib/torvik'
 import { Segmented, TeamLogo } from './ui'
 
@@ -106,9 +107,8 @@ export function GameFlow({ game, plays, pregameHome }: { game: Game; plays: Play
     { last: 0, changes: 0 },
   ).changes
 
-  const style = { '--away': `#${game.away.color}`, '--home': `#${game.home.color}` } as CSSProperties
-  return (
-    <section className="card flow" style={style}>
+    return (
+    <section className="card flow matchup" style={matchupTint(game)}>
       <div className="flow-head">
         <span>Game Flow</span>
         {hasChance && (
@@ -182,7 +182,7 @@ export function GameFlow({ game, plays, pregameHome }: { game: Game; plays: Play
 export function WinChance({ game, awayChance, source }: { game: Game; awayChance: number; source: 'model' | 'line' | 'espn' }) {
   const away = formatChance(awayChance)
   const home = formatChance(1 - awayChance)
-  const style = { '--away': `#${game.away.color}`, '--home': `#${game.home.color}`, '--split': `${awayChance * 100}%` } as CSSProperties
+  const style = { ...matchupTint(game), '--split': `${awayChance * 100}%` } as CSSProperties
   const note =
     source === 'espn'
       ? "ESPN's live estimate"
@@ -192,7 +192,7 @@ export function WinChance({ game, awayChance, source }: { game: Game; awayChance
         ? 'Our pregame prediction'
         : 'Implied by the betting line'
   return (
-    <section className="card win-chance" style={style}>
+    <section className="card win-chance matchup" style={style}>
       <div className="wc-head">
         <span>Win Probability</span>
         {game.state === 'live' && <span className="wc-live">Live</span>}

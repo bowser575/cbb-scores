@@ -32,7 +32,7 @@ export function RankingsPage() {
   const updated = fetched ? new Date(fetched.updatedAt) : (poll?.date ?? null)
 
   return (
-    <Page
+    <Page wide
       title={label}
       heading={
         <Menu items={POLLS} value={pollType} onChange={setPollType} label={`${label}, change ranking`} className="title-menu">
