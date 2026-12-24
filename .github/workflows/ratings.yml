@@ -2,10 +2,17 @@ name: Update ratings
 
 on:
   schedule:
-    # GitHub starts these hours late and skips many, so ask often. ratings/due.py stops all but
-    # about two a day: once last night's box scores are in (they arrive around 13:10 UTC), and
-    # again after 3pm Eastern. 12:07 to 21:47 UTC is 7:07am to 4:47pm EST, November to April.
+    # GitHub starts these one to seven hours late and skips most, so ask often and from 3am Eastern.
+    # An early start waits for last night's box scores, which arrive around 13:10 UTC.
+    # ratings/due.py stops all but about two updates a day: that one, and another after 3pm Eastern.
+    - cron: '7 8,10 * 1-4,11,12 *'
     - cron: '7,27,47 12-21 * 1-4,11,12 *'
+  # The site deploys on its own schedule. Each one is another chance to start on time.
+  workflow_run:
+    workflows: [Deploy to GitHub Pages]
+    types: [completed]
+    branches: [main]
+  # Updates even if none is due.
   workflow_dispatch:
   # Every push runs the tests. Changes on main then update the site if an update is due. Other
   # branches always get a trial update, which publishes nothing.
@@ -16,13 +23,37 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: ratings-${{ github.ref }}
-
 jobs:
-  update:
+  # Only updates that are due go on to the next job, so the rest never hold up a push.
+  ready:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_run'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 355
+    permissions:
+      contents: read
+    outputs:
+      due: ${{ steps.check.outputs.due }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: wait
+        shell: bash
+        run: python3 -m ratings.ready "$GITHUB_RUN_NUMBER" | tee -a "$GITHUB_OUTPUT"
+      - id: check
+        if: steps.wait.outputs.go == 'true'
+        shell: bash
+        run: |
+          mkdir out
+          git fetch --depth 1 origin ratings-data
+          git show FETCH_HEAD:ratings.json > out/ratings.json
+          python3 -m ratings.due out | tee -a "$GITHUB_OUTPUT"
+
+  update:
+    needs: ready
+    if: ${{ !cancelled() && (needs.ready.result == 'skipped' || needs.ready.outputs.due == 'true') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    concurrency:
+      group: ratings-${{ github.ref }}
     steps:
       - uses: actions/checkout@v4
       # Published files and the pick log live on their own branch, so that every save has a public time.
@@ -37,9 +68,10 @@ jobs:
       - id: check
         shell: bash # Fail if the check itself fails, not just tee.
         run: |
-          if [ "$TRIAL" = true ]; then echo due=true; else python3 -m ratings.due out; fi | tee -a "$GITHUB_OUTPUT"
+          if [ "$ALWAYS" = true ]; then echo due=true; else python3 -m ratings.due out; fi | tee -a "$GITHUB_OUTPUT"
         env:
-          TRIAL: ${{ github.event_name == 'push' && github.ref != 'refs/heads/main' }}
+          # Trial updates, manual runs, and re-runs after a failure.
+          ALWAYS: ${{ (github.event_name == 'push' && github.ref != 'refs/heads/main') || github.event_name == 'workflow_dispatch' || github.run_attempt > 1 }}
       - uses: actions/setup-python@v5
         if: steps.check.outputs.due == 'true' || github.event_name == 'push'
         with:
@@ -52,10 +84,19 @@ jobs:
         if: steps.check.outputs.due == 'true' || github.event_name == 'push'
       - name: Update ratings and save picks
         if: steps.check.outputs.due == 'true'
-        run: python -m ratings.daily run --out out
+        # Until 10am Eastern this publishes nothing while last night's results are missing. Try
+        # again here, because GitHub may not start another run in time.
+        run: |
+          for _ in {1..12}; do
+            python -m ratings.daily run --out out
+            if [ "$RETRY" != true ] || [ "$(python -m ratings.due out)" != due=true ]; then break; fi
+            sleep 600
+          done
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          RETRY: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_run' }}
       - name: Publish
+        id: publish
         if: steps.check.outputs.due == 'true' && github.ref == 'refs/heads/main'
         working-directory: out
         run: |
@@ -81,6 +122,7 @@ jobs:
           path: private-trial
           show-progress: false
       - name: Record the private comparison
+        id: record
         if: steps.trial.outcome == 'success'
         continue-on-error: true
         timeout-minutes: 4
@@ -88,7 +130,7 @@ jobs:
         shell: bash
         run: |
           # The log advances daily. Run only the reviewed code and preseason states.
-          if [[ "$(git rev-parse HEAD:engine)" != a127d06a76d3c102b06511510aa667b8ab511e83 ]]; then
+          if [[ "$(git rev-parse HEAD:engine)" != 31fedc390fc53b338e8cfa341643494f9806fbc3 ]]; then
             echo "::warning::Private forecast code changed. Review it before resuming."
             exit 1
           fi
@@ -96,3 +138,9 @@ jobs:
             echo "::warning::Private forecast recording failed. Check the private log before the next game."
             exit 1
           fi
+      # GitHub only emails about failed runs, so fail this one now that the public files are out.
+      - name: Report a missing private comparison
+        if: steps.publish.outcome == 'success' && steps.record.outcome != 'success' && github.repository == 'bowser575/cbb-scores'
+        run: |
+          echo "::error::The public ratings and picks are published, but the private comparison was not saved. Run this workflow by hand before the next tip-off."
+          exit 1
