@@ -9,7 +9,7 @@ import { longDate, monthDay } from '../lib/format'
 import { useResource } from '../lib/hooks'
 import { modelFeed } from '../lib/model'
 import { torvikRatings, type Rating, type TorvikFeed } from '../lib/torvik'
-import { Model } from './Model'
+import { Model, ratingColumns } from './Model'
 
 const POLLS = [
   { value: 'model', label: 'HoopsDB' },
@@ -111,6 +111,7 @@ interface Entry {
 
 function TRank({ feed, ap }: { feed: TorvikFeed; ap?: Poll }) {
   const [sort, setSort] = useSavedChoice('sort', 'trank-sort', SORTS.map((s) => s.value))
+  const columns = ratingColumns(sort)
   const apRanks = new Map<string, number>()
   ap?.ranks.forEach((t) => apRanks.set(t.teamId, t.rank))
   ap?.others.forEach((o, i) => o.teamId && apRanks.set(o.teamId, 26 + i))
@@ -141,12 +142,12 @@ function TRank({ feed, ap }: { feed: TorvikFeed; ap?: Poll }) {
             <span className="rank-number">#</span>
             <span className="trank-team">Team</span>
             <span className="trank-num">AdjO</span>
-            <span className="trank-num">AdjD</span>
-            <span className="trank-num trank-tempo">Tempo</span>
+            <span className={columns.defense}>AdjD</span>
+            <span className={columns.tempo}>Tempo</span>
             <span className="trank-num">AP</span>
           </div>
           {entries.map((e) => (
-            <TRankRow key={e.id} entry={e} gapView={gapView} />
+            <TRankRow key={e.id} entry={e} gapView={gapView} columns={columns} />
           ))}
         </Section>
       ) : (
@@ -160,7 +161,7 @@ function TRank({ feed, ap }: { feed: TorvikFeed; ap?: Poll }) {
   )
 }
 
-function TRankRow({ entry: { id, rating, ap, gap }, gapView }: { entry: Entry; gapView: boolean }) {
+function TRankRow({ entry: { id, rating, ap, gap }, gapView, columns }: { entry: Entry; gapView: boolean; columns: ReturnType<typeof ratingColumns> }) {
   return (
     <Row to={`/rankings/team/${id}`} state={{ back: 'T-Rank' }} className="trank-row">
       <span className="rank-number">{rating.rank}</span>
@@ -170,11 +171,11 @@ function TRankRow({ entry: { id, rating, ap, gap }, gapView }: { entry: Entry; g
         {rating.adjOE.toFixed(1)}
         <small>{rating.adjOERank}</small>
       </span>
-      <span className="trank-num">
+      <span className={columns.defense}>
         {rating.adjDE.toFixed(1)}
         <small>{rating.adjDERank}</small>
       </span>
-      <span className="trank-num trank-tempo">{rating.tempo.toFixed(1)}</span>
+      <span className={columns.tempo}>{rating.tempo.toFixed(1)}</span>
       <span className="trank-num">
         {ap != null && ap <= 25 ? ap : <span className="trank-nr">{ap != null ? 'RV' : 'NR'}</span>}
         {gapView && <small className={gap > 0 ? 'over' : 'under'}>{gap > 0 ? `+${gap}` : gap}</small>}

@@ -65,6 +65,12 @@ const CONFERENCES: MenuItem<string>[] = [
   ...conferenceItems.filter((c) => !MAJORS.includes(c.value)),
 ]
 
+/** Phones have room for one of these two columns, so the tempo shows when the list is sorted by it. */
+export const ratingColumns = (sort: string) => ({
+  defense: `trank-num ${sort === 'tempo' ? 'trank-extra' : ''}`,
+  tempo: `trank-num ${sort === 'tempo' ? '' : 'trank-extra'}`,
+})
+
 const CONFERENCE_IDS = ['all', ...conferenceItems.map((c) => c.value)]
 
 function Ratings({ feed, views }: { feed: ModelFeed; /** Buttons that switch to the picks, at the start of the row of controls. */ views: ReactNode }) {
@@ -73,6 +79,7 @@ function Ratings({ feed, views }: { feed: ModelFeed; /** Buttons that switch to 
   const place = ranked.findIndex((c) => c.id === stored)
   const league = place < 0 ? null : { ...ranked[place], label: conferenceItems.find((c) => c.value === stored)?.label ?? 'This conference' }
   const [sort, setSort] = useSavedChoice('sort', 'model-sort', SORTS.map((s) => s.value))
+  const columns = ratingColumns(sort)
   const members = league ? feed.teams.filter((t) => t.conf === league.id) : feed.teams
   const teams = [...members].sort((a, b) => (sort === 'net' ? a.rank - b.rank : sort === 'def' ? a.def - b.def : b[sort] - a[sort]))
   return (
@@ -99,8 +106,8 @@ function Ratings({ feed, views }: { feed: ModelFeed; /** Buttons that switch to 
           <span className="trank-team">Team</span>
           <span className="trank-num">Net</span>
           <span className="trank-num">AdjO</span>
-          <span className="trank-num">AdjD</span>
-          <span className="trank-num trank-tempo">Tempo</span>
+          <span className={columns.defense}>AdjD</span>
+          <span className={columns.tempo}>Tempo</span>
         </div>
         {teams.map((t) => (
           <Row key={t.id} to={`/rankings/team/${t.id}`} state={{ back: 'HoopsDB' }} className="trank-row">
@@ -115,8 +122,8 @@ function Ratings({ feed, views }: { feed: ModelFeed; /** Buttons that switch to 
             </span>
             <span className="trank-num">{signed(t.net)}</span>
             <span className="trank-num">{t.off.toFixed(1)}</span>
-            <span className="trank-num">{t.def.toFixed(1)}</span>
-            <span className="trank-num trank-tempo">{t.tempo.toFixed(1)}</span>
+            <span className={columns.defense}>{t.def.toFixed(1)}</span>
+            <span className={columns.tempo}>{t.tempo.toFixed(1)}</span>
           </Row>
         ))}
       </Section>

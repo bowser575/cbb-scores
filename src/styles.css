@@ -1532,6 +1532,8 @@ html[data-nav='none']::view-transition-old(root), html[data-nav='none']::view-tr
 /* ---------- ratings summary (team and player pages) ---------- */
 
 .torvik-outlook { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 14px 10px; margin-bottom: 26px; }
+/* Five stats: all on one line, or three and two. */
+@media (max-width: 531px) { .torvik-outlook { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .team-outlook { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; margin: 0 0 18px; font-size: 13px; line-height: 18px; color: var(--label-2); }
 .team-outlook dd { margin: 0; }
 .team-outlook .num { font-size: 30px; line-height: 36px; font-weight: 800; letter-spacing: -0.035em; color: var(--label); }
@@ -1596,18 +1598,26 @@ html[data-nav='none']::view-transition-old(root), html[data-nav='none']::view-tr
 .standings-num.streak.loss { color: var(--red); }
 .standings-row.starred .standings-team::after { content: ' ★'; color: var(--yellow); }
 .standings-wide { display: none; }
-@media (min-width: 600px) { .standings-wide { display: flex; } }
+@media (min-width: 700px) { .standings-wide { display: flex; } }
 @media (min-width: 900px) { .trank-num, .standings-num, .standings-num.gb, .standings-num.streak { width: 92px; } }
 @media (max-width: 599px) { .trank-row, .standings-row { padding-inline: var(--gutter) !important; } }
-@media (max-width: 420px) {
-  .trank-tempo { display: none; }
+/* The least important column gives way to team names on phones. */
+@media (max-width: 519px) { .trank-extra { display: none; } }
+@media (max-width: 599px) {
   .trank-row, .standings-row { gap: 7px; }
   .trank-row .rank-number, .standings-row .rank-number { width: 28px; font-size: 18px; }
+  /* Room for three digits. */
+  .trank-row .rank-number { width: 30px; font-size: 16px; }
   .trank-num, .standings-num { width: 46px; font-size: 15px; }
   .standings-num { width: 40px; }
   .standings-row .title { font-size: 16px; letter-spacing: -0.025em; }
   .standings-num.gb { width: 20px; }
   .standings-num.streak { width: 28px; }
+}
+/* The smallest phones trade the arrow and a little size for longer names. */
+@media (max-width: 411px) {
+  .trank-row .title { font-size: 16px; letter-spacing: -0.025em; }
+  .trank-row .chevron, .trank-head::after { display: none; }
 }
 
 /* ---------- game flow and win probability ---------- */
