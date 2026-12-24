@@ -130,7 +130,7 @@ jobs:
         shell: bash
         run: |
           # The log advances daily. Run only the reviewed code and preseason states.
-          if [[ "$(git rev-parse HEAD:engine)" != 31fedc390fc53b338e8cfa341643494f9806fbc3 ]]; then
+          if [[ "$(git rev-parse HEAD:engine)" != 2e1ef5368be821d1bed96a4870238dfda256c30c ]]; then
             echo "::warning::Private forecast code changed. Review it before resuming."
             exit 1
           fi
