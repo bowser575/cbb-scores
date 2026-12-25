@@ -838,30 +838,8 @@ html[data-nav='none']::view-transition-old(root), html[data-nav='none']::view-tr
   .gh-score.proj { font-size: 54px; }
 }
 
-.linescore {
-  width: 100%;
-  margin-top: 10px;
-  border-collapse: collapse;
-  font-size: 16px;
-  font-variant-numeric: tabular-nums;
-}
-
-.linescore th,
-.linescore td {
-  padding: 6px 4px;
-  text-align: center;
-  font-weight: 400;
-}
-
-.linescore thead th {
-  font-size: 13px;
-  color: var(--label-2);
-  border-bottom: var(--hairline) solid var(--sep);
-}
-
-.linescore tbody th { text-align: left; font-weight: 600; padding-left: 0; }
-.linescore .total { font-weight: 700; }
-.linescore tbody tr:first-child > * { padding-top: 8px; }
+.gh-halves { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 20px; margin: 6px 0 0; font-size: 15px; line-height: 22px; font-variant-numeric: tabular-nums; color: var(--label-2); }
+.gh-halves b { font-weight: 650; color: var(--label); }
 
 .info-card {
   display: grid;
@@ -1471,6 +1449,8 @@ html[data-nav='none']::view-transition-old(root), html[data-nav='none']::view-tr
 /* Takes only what the team's name leaves. */
 .slate-aside { flex: 1 1 0; min-width: 0; margin-inline: 8px 4px; overflow: hidden; text-overflow: ellipsis; text-align: right; white-space: nowrap; font-size: 13px; color: var(--label-2); }
 .slate-aside > .live:not(.upset) { font-weight: 600; color: var(--red); }
+/* A start time is no use cut short, so a long name gives way to it instead. */
+.two-up .slate-aside:has(> .pre) { flex: 1 0 auto; }
 .slate-team.lead b, .slate-team.lead .slate-pick { font-weight: 750; }
 .slate-team.lead .slate-pick { color: var(--label); }
 .slate-team.lost b, .slate-team.lost .slate-score { color: var(--label-2); }
@@ -1481,6 +1461,16 @@ html[data-nav='none']::view-transition-old(root), html[data-nav='none']::view-tr
 /* Whoever is ahead gets their color. */
 .lead .slate-score { background: var(--team); color: var(--team-ink); font-weight: 800; }
 .slate-note { font-size: 13px; line-height: 20px; color: var(--label-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Smaller phones: closer columns leave room for a long name beside its start time. */
+@media (max-width: 411px) {
+  .two-up:not(.no-ours, .no-lines) { --cols: minmax(0, 1fr) 46px 48px 50px; }
+  .two-up .slate-name .logo { margin-right: 7px; }
+  .two-up .slate-aside { margin-inline: 6px 2px; font-size: 12px; }
+}
+@media (max-width: 359px) {
+  .two-up:not(.no-ours, .no-lines) { --cols: minmax(0, 1fr) 46px 48px; }
+  .two-up:not(.no-ours) .slate-line { display: none; }
+}
 @media (min-width: 1000px) {
   .two-up .slate-head, .slate-games, .sched .slate-head:has(.slate-head-2) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; }
   .slate-head > .slate-head-2, .sched .slate-head > .slate-head-2 { display: grid; }
@@ -1623,6 +1613,8 @@ html[data-nav='none']::view-transition-old(root), html[data-nav='none']::view-tr
 /* ---------- game flow and win probability ---------- */
 
 .flow, .win-chance { padding-top: 4px; }
+/* The tabs above it already draw a line, and the chosen chart's button hangs past the edge. */
+.flow { border-top: 0; overflow: visible; }
 .flow-head, .wc-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; font-size: 22px; font-weight: 800; letter-spacing: -0.03em; }
 .flow-head .seg { margin-right: -12px; letter-spacing: 0; }
 .flow-chart { position: relative; height: 200px; touch-action: pan-y; }

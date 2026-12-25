@@ -1,5 +1,6 @@
 import { useId, useMemo, useState, type CSSProperties, type PointerEvent } from 'react'
 import { secondsLeft, type Game, type Play } from '../lib/espn'
+import { useChoice } from '../lib/address'
 import { matchupTint } from '../lib/colors'
 import { formatChance, liveHomeChance } from '../lib/torvik'
 import { Segmented, TeamLogo } from './ui'
@@ -52,7 +53,7 @@ const clockLabel = (t: number) => {
 }
 
 export function GameFlow({ game, plays, pregameHome }: { game: Game; plays: Play[]; pregameHome: number | null }) {
-  const [mode, setMode] = useState<'margin' | 'chance'>('margin')
+  const [mode, setMode] = useChoice('chart', ['margin', 'chance'])
   const [hover, setHover] = useState<number | null>(null)
   const clip = useId().replace(/:/g, '')
 
@@ -70,7 +71,9 @@ export function GameFlow({ game, plays, pregameHome }: { game: Game; plays: Play
     return out
   }, [plays, pregameHome])
 
-  if (points.length < 3) return null
+  if (points.length < 3) {
+    return <p className="quiet">{game.state === 'final' ? 'ESPN has no play-by-play for this game.' : 'The chart appears after the first few plays.'}</p>
+  }
   const hasChance = points[0].chance != null
   const showChance = mode === 'chance' && hasChance
   const last = points[points.length - 1].t
@@ -107,7 +110,7 @@ export function GameFlow({ game, plays, pregameHome }: { game: Game; plays: Play
     { last: 0, changes: 0 },
   ).changes
 
-    return (
+  return (
     <section className="card flow matchup" style={matchupTint(game)}>
       <div className="flow-head">
         <span>Game Flow</span>

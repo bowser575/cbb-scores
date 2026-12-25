@@ -13,8 +13,7 @@ const COLUMNS = {
   off: ['', '', ''],
 }
 
-/** Upcoming games share a heading by tip-off time, the rest by state. */
-const heading = (g: Game) => ({ pre: statusText(g), live: 'Live', final: 'Final', off: 'Called off' })[g.state]
+const HEADINGS = { live: 'Live', pre: 'Upcoming', final: 'Final', off: 'Called off' }
 
 /** Games in one table, two lines each. Expects them sorted by state, then time. */
 export function GameList({ games, back, predictions, ours, lines }: {
@@ -26,18 +25,17 @@ export function GameList({ games, back, predictions, ours, lines }: {
   ours: boolean
   lines: boolean
 }) {
-  const groups: { label: string; games: Game[] }[] = []
+  const groups: { state: Game['state']; games: Game[] }[] = []
   for (const g of games) {
-    const label = heading(g)
     const last = groups[groups.length - 1]
-    if (last?.label === label) last.games.push(g)
-    else groups.push({ label, games: [g] })
+    if (last?.state === g.state) last.games.push(g)
+    else groups.push({ state: g.state, games: [g] })
   }
 
   return (
     <div className={`slate two-up ${ours ? '' : 'no-ours'} ${lines ? '' : 'no-lines'}`}>
       {groups.map((group) => {
-        const [first, second, third] = COLUMNS[group.games[0].state]
+        const [first, second, third] = COLUMNS[group.state]
         const columns = (
           <>
             <span>{first === 'Ours' && !ours ? '' : first}</span>
@@ -46,10 +44,10 @@ export function GameList({ games, back, predictions, ours, lines }: {
           </>
         )
         return (
-          <section key={group.label}>
+          <section key={group.state}>
             <div className="slate-head">
               <div>
-                <h3 className={group.games[0].state}>{group.label}</h3>
+                <h3 className={group.state}>{HEADINGS[group.state]}</h3>
                 {columns}
               </div>
               {/* Wide screens fit two games side by side; the second needs its own headings. */}
@@ -74,8 +72,8 @@ function GameLine({ game, back, predictions }: { game: Game; back: string; predi
   const cover = betResult(game)?.cover
   const upset = isUpset(game)
   const awayLeads = Number(away.score) > Number(home.score)
-  // "12:34 2nd", "OT", "Postponed": whatever the heading doesn't already say.
-  const detail = state === 'pre' ? '' : statusText(game).replace(/^Final\/?/, '').replace(' - ', ' ')
+  // "7:30 PM", "12:34 2nd", "OT", "Postponed": whatever the heading doesn't already say.
+  const detail = statusText(game).replace(/^Final\/?/, '').replace(' - ', ' ')
   const tv = state === 'final' || state === 'off' ? '' : game.tv.split(', ')[0]
 
   const spread = (homeSide: boolean) => {

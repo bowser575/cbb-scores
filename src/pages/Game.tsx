@@ -32,7 +32,7 @@ import { useResource } from '../lib/hooks'
 import { modelFeed, projectionFor } from '../lib/model'
 import { pregameHomeChance } from '../lib/torvik'
 
-const TABS = ['box', 'team', 'shots', 'plays'] as const
+const TABS = ['box', 'team', 'shots', 'plays', 'flow'] as const
 
 export function GamePage() {
   const { id = '', tab: navTab = 'scores' } = useParams()
@@ -47,9 +47,26 @@ export function GamePage() {
   const title = g ? `${g.away.name} ${g.neutral ? 'vs' : '@'} ${g.home.name}` : ''
   const ours = g ? projectionFor(g, g.home.id, feed) : null
   const proj = g?.state === 'pre' ? (ours ? { home: ours.score, away: ours.oppScore } : projection(g)) : null
-  const started = data && g && !((g.state === 'pre' || g.state === 'off') && Object.keys(data.boxes).length === 0)
+  const started = g && (g.state === 'live' || g.state === 'final' || (data != null && Object.keys(data.boxes).length > 0))
   const pregame = g ? pregameHomeChance(g, ours?.chance) : null
   const awayChance = g && data ? awayChanceNow(g, data.plays, pregame?.chance ?? null) : null
+
+  const tabs = (
+    <div className="controls">
+      <Segmented
+        label="Section"
+        options={[
+          { value: 'box', label: 'Box' },
+          { value: 'team', label: 'Team' },
+          { value: 'shots', label: 'Shots' },
+          { value: 'plays', label: 'Plays' },
+          { value: 'flow', label: 'Flow' },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+    </div>
+  )
 
   return (
     <Page title={title} leading={<BackButton />} wide>
@@ -62,28 +79,16 @@ export function GamePage() {
             </button>
           )}
           {awayChance != null && (g.state === 'pre' || g.state === 'live') && <WinChance game={g} awayChance={awayChance} source={pregame?.source ?? 'espn'} />}
-          {started && <GameFlow game={g} plays={data.plays} pregameHome={pregame?.chance ?? null} />}
-          {started ? (
+          {started && (
             <>
-              <div className="controls">
-                <Segmented
-                  label="Section"
-                  options={[
-                    { value: 'box', label: 'Box' },
-                    { value: 'team', label: 'Team' },
-                    { value: 'shots', label: 'Shots' },
-                    { value: 'plays', label: 'Plays' },
-                  ]}
-                  value={tab}
-                  onChange={setTab}
-                />
-              </div>
+              {tabs}
               {tab === 'box' && <BoxScore s={data} navTab={navTab} back={title} />}
               {tab === 'team' && <TeamStats s={data} />}
               {tab === 'shots' && <ShotChart s={data} />}
               {tab === 'plays' && <Plays s={data} />}
+              {tab === 'flow' && <GameFlow game={g} plays={data.plays} pregameHome={pregame?.chance ?? null} />}
             </>
-          ) : null}
+          )}
           <OddsCard g={g} />
           <GameInfo s={data} />
           <Disclaimer />
@@ -93,7 +98,7 @@ export function GamePage() {
       ) : (
         <>
           {g ? <Header g={g} navTab={navTab} back={title} projected={null} /> : <CardSkeleton height={300} />}
-          {g?.state !== 'pre' && <CardSkeleton height={292} />}
+          {started && tabs}
           <RowsSkeleton rows={10} height={38} plain={false} />
         </>
       )}
@@ -162,7 +167,7 @@ function Header({
         {score(g.home, projected?.home)}
         {teamCol(g.home)}
       </div>
-      {(g.state === 'live' || g.state === 'final') && <LineScore g={g} />}
+      {(g.state === 'live' || g.state === 'final') && <Halves g={g} />}
     </section>
   )
 }
@@ -294,36 +299,26 @@ function GameInfo({ s }: { s: GameSummary }) {
 
 const timeFmt = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
 
-function periodLabel(i: number) {
-  return i === 0 ? '1st' : i === 1 ? '2nd' : i === 2 ? 'OT' : `${i - 1}OT`
-}
+const periodLabel = (i: number) => (i === 0 ? '1st half' : i === 1 ? '2nd half' : i === 2 ? 'OT' : `${i - 1}OT`)
 
-function LineScore({ g }: { g: Game }) {
-  const n = Math.max(g.away.linescores.length, g.home.linescores.length)
-  if (n === 0) return null
+/** The score of each half and overtime, away team first like the score above it. The first half alone would only repeat that score. */
+function Halves({ g }: { g: Game }) {
+  const n = Math.min(g.away.linescores.length, g.home.linescores.length)
+  if (n < 2) return null
   return (
-    <table className="linescore">
-      <thead>
-        <tr>
-          <th />
-          {Array.from({ length: n }, (_, i) => (
-            <th key={i}>{periodLabel(i)}</th>
-          ))}
-          <th>T</th>
-        </tr>
-      </thead>
-      <tbody>
-        {[g.away, g.home].map((t) => (
-          <tr key={t.id}>
-            <th scope="row">{t.abbr}</th>
-            {Array.from({ length: n }, (_, i) => (
-              <td key={i}>{t.linescores[i] ?? ''}</td>
-            ))}
-            <td className="total">{t.score}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <p className="gh-halves">
+      <span className="sr-only">
+        {g.away.name}–{g.home.name} by half:
+      </span>
+      {Array.from({ length: n }, (_, i) => (
+        <span key={i}>
+          {periodLabel(i)}{' '}
+          <b>
+            {g.away.linescores[i]}–{g.home.linescores[i]}
+          </b>
+        </span>
+      ))}
+    </p>
   )
 }
 
