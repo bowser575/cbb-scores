@@ -67,6 +67,10 @@ export const STAT_GROUPS: { name: string; stats: StatKey[] }[] = [
   { name: 'Rebounding & defense', stats: ['orb', 'drb', 'stl', 'blk'] },
 ]
 
+/** The stats two players are compared on, in the order they're listed. */
+export const COMPARED: { name: string; stats: StatKey[] }[] = [{ name: 'Per game', stats: ['ppg', 'rpg', 'apg'] }, ...STAT_GROUPS]
+export const comparedLabel = (key: StatKey) => STATS[key].label.replace(' per game', '')
+
 export const formatStat = (key: StatKey, v: number | null): string => {
   if (v == null) return '–'
   const s = STATS[key]

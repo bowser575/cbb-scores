@@ -109,10 +109,11 @@ export const People = (p: P) => (
   </svg>
 )
 
-export const Camera = (p: P) => (
+/** square.and.arrow.up — the iPhone's share symbol. */
+export const Share = (p: P) => (
   <svg {...base(p)}>
-    <path d="M4.5 7h3l1.6-2.5h5.8L16.5 7h3A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-9A1.5 1.5 0 0 1 4.5 7z" />
-    <circle cx="12" cy="12.8" r="3.6" />
+    <path d="M12 14.5V3M8.2 6.6 12 2.8l3.8 3.8" />
+    <path d="M8.5 9.8H7A1.8 1.8 0 0 0 5.2 11.6v7.6A1.8 1.8 0 0 0 7 21h10a1.8 1.8 0 0 0 1.8-1.8v-7.6A1.8 1.8 0 0 0 17 9.8h-1.5" />
   </svg>
 )
 

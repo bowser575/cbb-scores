@@ -33,6 +33,12 @@ export function teamTint(id: string, color?: string): CSSProperties {
   return { '--team-l': css(base), '--team-l-ink': ink(base), '--team-d': css(dark), '--team-d-ink': ink(dark) } as CSSProperties
 }
 
+/** A team's color and the text color that reads on it, for drawing a picture. */
+export function teamColors(id: string, dark: boolean) {
+  const color = shades(id)[dark ? 'dark' : 'base']
+  return { fill: css(color), ink: ink(color) }
+}
+
 /** Sets `--away` and `--home` for a chart of two teams. Goes with the `matchup` class. */
 export function matchupTint({ away, home }: Pick<Game, 'away' | 'home'>): CSSProperties {
   const a = shades(away.id, away.color)

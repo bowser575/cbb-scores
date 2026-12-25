@@ -75,15 +75,17 @@ export function GlassButton({
   children,
   className = '',
   pressed,
+  disabled,
 }: {
   label: string
   onClick: () => void
   children: ReactNode
   className?: string
   pressed?: boolean
+  disabled?: boolean
 }) {
   return (
-    <button className={`glass glass-circle ${className}`} onClick={onClick} aria-label={label} aria-pressed={pressed}>
+    <button className={`glass glass-circle ${className}`} onClick={onClick} aria-label={label} aria-pressed={pressed} disabled={disabled}>
       {children}
     </button>
   )

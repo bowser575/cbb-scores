@@ -184,14 +184,15 @@ function keepStorage() {
 
 /* ---------- environment ---------- */
 
-const darkQuery = typeof window !== 'undefined' ? window.matchMedia('(prefers-color-scheme: dark)') : null
-
-export function useDarkMode(): boolean {
-  return useSyncExternalStore(
-    (cb) => {
-      darkQuery?.addEventListener('change', cb)
-      return () => darkQuery?.removeEventListener('change', cb)
-    },
-    () => darkQuery?.matches ?? false,
-  )
+function mediaHook(query: string) {
+  const list = typeof window !== 'undefined' ? window.matchMedia(query) : null
+  const subscribe = (cb: () => void) => {
+    list?.addEventListener('change', cb)
+    return () => list?.removeEventListener('change', cb)
+  }
+  return () => useSyncExternalStore(subscribe, () => list?.matches ?? false)
 }
+
+export const useDarkMode = mediaHook('(prefers-color-scheme: dark)')
+/** Phone-sized windows, where the tabs are at the bottom. */
+export const usePhone = mediaHook('(max-width: 699px)')

@@ -1,18 +1,18 @@
-import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { Camera, ClearCircle, People, Search, WifiSlash } from '../components/icons'
+import { ClearCircle, People, Search, Share, WifiSlash } from '../components/icons'
 import { Link } from '../components/Link'
 import { BackButton, Page } from '../components/Page'
 import { CardSkeleton, RowsSkeleton } from '../components/Skeleton'
 import { Empty, GlassButton, Headshot, Row, Section, TeamLogo } from '../components/ui'
 import { teamTint } from '../lib/colors'
+import { comparisonImage } from '../lib/comparisonImage'
 import { teamsById } from '../lib/directory'
-import { longDate, monthDay } from '../lib/format'
-import { useResource } from '../lib/hooks'
-import { better, findPlayers, formatStat, headshotURL, playerFeed, REGULAR, STAT_GROUPS, STATS, throughDate, type PlayerFeed, type PlayerStats, type StatKey } from '../lib/players'
+import { longDate } from '../lib/format'
+import { useDarkMode, usePhone, useResource } from '../lib/hooks'
+import { better, COMPARED, comparedLabel, findPlayers, formatStat, headshotURL, playerFeed, REGULAR, STATS, throughDate, type PlayerFeed, type PlayerStats, type StatKey } from '../lib/players'
 
 type Slot = 'a' | 'b'
-const GROUPS: { name: string; stats: StatKey[] }[] = [{ name: 'Per game', stats: ['ppg', 'rpg', 'apg'] }, ...STAT_GROUPS]
 const SUGGESTIONS = 8
 
 /** Two players side by side. The address holds both, so a comparison can be shared. */
@@ -21,7 +21,7 @@ export function ComparePage() {
   const [params, setParams] = useSearchParams()
   const { state } = useLocation()
   const [changing, setChanging] = useState<Slot | null>(null)
-  const [posing, setPosing] = useState(false)
+  const phone = usePhone()
 
   const find = (slot: Slot) => feed?.players.find((p) => p.id === params.get(slot))
   const a = find('a')
@@ -39,7 +39,7 @@ export function ComparePage() {
     <Page
       title="Compare Players"
       leading={<BackButton />}
-      trailing={!picking && <GlassButton label="Screenshot view" className="cmp-pose" onClick={() => setPosing(true)}><Camera /></GlassButton>}
+      trailing={phone && feed && a && b && !picking && <ShareButton a={a} b={b} feed={feed} />}
       wide
     >
       {feed ? (
@@ -60,7 +60,6 @@ export function ComparePage() {
           ) : (
             a && b && <Comparison a={a} b={b} feed={feed} />
           )}
-          {posing && a && b && <ScreenshotView a={a} b={b} feed={feed} onClose={() => setPosing(false)} />}
         </>
       ) : error ? (
         <Empty icon={<WifiSlash />} title="Couldn't Load Players" message="Player stats aren't available right now." action={{ label: 'Retry', onClick: reload }} />
@@ -74,7 +73,7 @@ export function ComparePage() {
   )
 }
 
-function Side({ p, active, onChange }: { p?: PlayerStats; active?: boolean; /** Without it, the side is only to look at. */ onChange?: () => void }) {
+function Side({ p, active, onChange }: { p?: PlayerStats; active: boolean; onChange: () => void }) {
   const { tab = 'rankings' } = useParams()
   if (!p)
     return (
@@ -86,11 +85,11 @@ function Side({ p, active, onChange }: { p?: PlayerStats; active?: boolean; /** 
   return (
     <div className="cmp-side tinted" style={teamTint(p.team)}>
       <Headshot key={p.id} src={headshotURL(p)} />
-      {onChange ? <Link className="cmp-name" to={`/${tab}/player/${p.id}`} state={{ back: 'Compare' }}>{p.name}</Link> : <span className="cmp-name">{p.name}</span>}
+      <Link className="cmp-name" to={`/${tab}/player/${p.id}`} state={{ back: 'Compare' }}>{p.name}</Link>
       <span className="cmp-team">{teamsById.get(p.team)?.name ?? ''}</span>
       <span className="cmp-sub">{[p.year, p.height, p.role].filter(Boolean).join(' · ')}</span>
       <span className="cmp-sub">{p.gp} games · {p.mpg.toFixed(1)} min</span>
-      {onChange && <button className={`cmp-change ${active ? 'on' : ''}`} onClick={onChange} aria-label={`Change ${p.name}`}>Change</button>}
+      <button className={`cmp-change ${active ? 'on' : ''}`} onClick={onChange} aria-label={`Change ${p.name}`}>Change</button>
     </div>
   )
 }
@@ -142,7 +141,7 @@ function Comparison({ a, b, feed }: { a: PlayerStats; b: PlayerStats; feed: Play
   const unranked = [a, b].filter((p) => p.minPct < REGULAR)
   return (
     <section className="card pcard">
-      {GROUPS.map((g) => (
+      {COMPARED.map((g) => (
         <div key={g.name} className="cmp-group">
           <h3>{g.name}</h3>
           {g.stats.map((key) => <StatRow key={key} a={a} b={b} stat={key} feed={feed} />)}
@@ -160,34 +159,64 @@ function Comparison({ a, b, feed }: { a: PlayerStats; b: PlayerStats; feed: Play
   )
 }
 
-/** Both players and every stat sized to fill one phone screen, with none of the site's buttons, so a screenshot catches it all. */
-function ScreenshotView({ a, b, feed, onClose }: { a: PlayerStats; b: PlayerStats; feed: PlayerFeed; onClose: () => void }) {
+/** Opens the phone's share menu with a picture of the comparison. */
+function ShareButton({ a, b, feed }: { a: PlayerStats; b: PlayerStats; feed: PlayerFeed }) {
+  const dark = useDarkMode()
+  const [picture, setPicture] = useState<File | null>(null)
+  const [saving, setSaving] = useState(false)
+  // Made ahead of time, because iPhones only open the share menu straight from a tap.
+  useEffect(() => {
+    let current = true
+    setPicture(null)
+    comparisonImage(a, b, feed, dark).then(
+      (file) => current && setPicture(file),
+      () => {
+        // The button stays dimmed; the comparison itself is still on the page.
+      },
+    )
+    return () => {
+      current = false
+    }
+  }, [a, b, feed, dark])
+
+  const share = async (file: File) => {
+    // Just the picture: adding a link or text makes iPhones send those as separate messages.
+    const data = { files: [file] }
+    if (!navigator.canShare?.(data)) return setSaving(true)
+    try {
+      await navigator.share(data)
+    } catch (e) {
+      // Closing the menu, or tapping again while it opens, isn't a failure.
+      if (!['AbortError', 'InvalidStateError'].includes((e as Error).name)) setSaving(true)
+    }
+  }
+  return (
+    <>
+      <GlassButton label="Share a picture" disabled={!picture} onClick={() => picture && share(picture)}><Share /></GlassButton>
+      {saving && picture && <SavePicture file={picture} onClose={() => setSaving(false)} />}
+    </>
+  )
+}
+
+/** The picture itself, for browsers that can't open a share menu. */
+function SavePicture({ file, onClose }: { file: File; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  const [src, setSrc] = useState('')
+  useEffect(() => {
+    const url = URL.createObjectURL(file)
+    setSrc(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
   useEffect(() => {
     dialog.current?.showModal()
     document.documentElement.classList.add('modal-open')
     return () => document.documentElement.classList.remove('modal-open')
   }, [])
   return (
-    <dialog ref={dialog} className="cmp-shot" aria-label={`${a.name} and ${b.name} compared`} onClose={onClose} onClick={() => dialog.current?.close()}>
-      <button className="sr-only">Close</button>
-      <div className="cmp-head">
-        <Side p={a} />
-        <Side p={b} />
-      </div>
-      <div className="cmp-shot-stats">
-        {GROUPS.map((g) => (
-          <Fragment key={g.name}>
-            <h3>{g.name}</h3>
-            {g.stats.map((key) => <StatRow key={key} a={a} b={b} stat={key} feed={feed} />)}
-          </Fragment>
-        ))}
-      </div>
-      <p className="cmp-shot-foot">
-        <b>cbbscores.app</b>
-        <span>Bars are D-I percentiles · Through {monthDay(throughDate(feed))}</span>
-      </p>
-      <span className="cmp-shot-hint" aria-hidden>Tap anywhere to close</span>
+    <dialog ref={dialog} className="cmp-save" aria-label="Save the picture" onClose={onClose}>
+      <p>Touch and hold to save</p>
+      {src && <img src={src} alt={file.name.replace('.png', '')} />}
+      <button className="text-button" onClick={() => dialog.current?.close()}>Done</button>
     </dialog>
   )
 }
@@ -197,7 +226,7 @@ function StatRow({ a, b, stat, feed }: { a: PlayerStats; b: PlayerStats; stat: S
   return (
     <div className="cmp-row" title={STATS[stat].about}>
       <Half p={a} stat={stat} feed={feed} won={lead === a} />
-      <span className="cmp-label">{STATS[stat].label.replace(' per game', '')}</span>
+      <span className="cmp-label">{comparedLabel(stat)}</span>
       <Half p={b} stat={stat} feed={feed} won={lead === b} right />
     </div>
   )
