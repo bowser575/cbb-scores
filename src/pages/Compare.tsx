@@ -1,13 +1,13 @@
-import { useState, type CSSProperties } from 'react'
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useLocation, useParams, useSearchParams } from 'react-router-dom'
-import { ClearCircle, People, Search, WifiSlash } from '../components/icons'
+import { Camera, ClearCircle, People, Search, WifiSlash } from '../components/icons'
 import { Link } from '../components/Link'
 import { BackButton, Page } from '../components/Page'
 import { CardSkeleton, RowsSkeleton } from '../components/Skeleton'
-import { Empty, Headshot, Row, Section, TeamLogo } from '../components/ui'
+import { Empty, GlassButton, Headshot, Row, Section, TeamLogo } from '../components/ui'
 import { teamTint } from '../lib/colors'
 import { teamsById } from '../lib/directory'
-import { longDate } from '../lib/format'
+import { longDate, monthDay } from '../lib/format'
 import { useResource } from '../lib/hooks'
 import { better, findPlayers, formatStat, headshotURL, playerFeed, REGULAR, STAT_GROUPS, STATS, throughDate, type PlayerFeed, type PlayerStats, type StatKey } from '../lib/players'
 
@@ -21,6 +21,7 @@ export function ComparePage() {
   const [params, setParams] = useSearchParams()
   const { state } = useLocation()
   const [changing, setChanging] = useState<Slot | null>(null)
+  const [posing, setPosing] = useState(false)
 
   const find = (slot: Slot) => feed?.players.find((p) => p.id === params.get(slot))
   const a = find('a')
@@ -35,7 +36,12 @@ export function ComparePage() {
   }
 
   return (
-    <Page title="Compare Players" leading={<BackButton />} wide>
+    <Page
+      title="Compare Players"
+      leading={<BackButton />}
+      trailing={!picking && <GlassButton label="Screenshot view" className="cmp-pose" onClick={() => setPosing(true)}><Camera /></GlassButton>}
+      wide
+    >
       {feed ? (
         <>
           <section className="card cmp-head">
@@ -54,6 +60,7 @@ export function ComparePage() {
           ) : (
             a && b && <Comparison a={a} b={b} feed={feed} />
           )}
+          {posing && a && b && <ScreenshotView a={a} b={b} feed={feed} onClose={() => setPosing(false)} />}
         </>
       ) : error ? (
         <Empty icon={<WifiSlash />} title="Couldn't Load Players" message="Player stats aren't available right now." action={{ label: 'Retry', onClick: reload }} />
@@ -67,7 +74,7 @@ export function ComparePage() {
   )
 }
 
-function Side({ p, active, onChange }: { p?: PlayerStats; active: boolean; onChange: () => void }) {
+function Side({ p, active, onChange }: { p?: PlayerStats; active?: boolean; /** Without it, the side is only to look at. */ onChange?: () => void }) {
   const { tab = 'rankings' } = useParams()
   if (!p)
     return (
@@ -79,11 +86,11 @@ function Side({ p, active, onChange }: { p?: PlayerStats; active: boolean; onCha
   return (
     <div className="cmp-side tinted" style={teamTint(p.team)}>
       <Headshot key={p.id} src={headshotURL(p)} />
-      <Link className="cmp-name" to={`/${tab}/player/${p.id}`} state={{ back: 'Compare' }}>{p.name}</Link>
+      {onChange ? <Link className="cmp-name" to={`/${tab}/player/${p.id}`} state={{ back: 'Compare' }}>{p.name}</Link> : <span className="cmp-name">{p.name}</span>}
       <span className="cmp-team">{teamsById.get(p.team)?.name ?? ''}</span>
       <span className="cmp-sub">{[p.year, p.height, p.role].filter(Boolean).join(' · ')}</span>
       <span className="cmp-sub">{p.gp} games · {p.mpg.toFixed(1)} min</span>
-      <button className={`cmp-change ${active ? 'on' : ''}`} onClick={onChange} aria-label={`Change ${p.name}`}>Change</button>
+      {onChange && <button className={`cmp-change ${active ? 'on' : ''}`} onClick={onChange} aria-label={`Change ${p.name}`}>Change</button>}
     </div>
   )
 }
@@ -138,16 +145,7 @@ function Comparison({ a, b, feed }: { a: PlayerStats; b: PlayerStats; feed: Play
       {GROUPS.map((g) => (
         <div key={g.name} className="cmp-group">
           <h3>{g.name}</h3>
-          {g.stats.map((key) => {
-            const lead = better(feed, a, b, key)
-            return (
-              <div key={key} className="cmp-row" title={STATS[key].about}>
-                <Half p={a} stat={key} feed={feed} won={lead === a} />
-                <span className="cmp-label">{STATS[key].label.replace(' per game', '')}</span>
-                <Half p={b} stat={key} feed={feed} won={lead === b} right />
-              </div>
-            )
-          })}
+          {g.stats.map((key) => <StatRow key={key} a={a} b={b} stat={key} feed={feed} />)}
         </div>
       ))}
       <p className="pcard-note">
@@ -159,6 +157,49 @@ function Comparison({ a, b, feed }: { a: PlayerStats; b: PlayerStats; feed: Play
         {longDate(throughDate(feed))}. Box plus/minus is our own estimate, using Bart Torvik's team ratings.
       </p>
     </section>
+  )
+}
+
+/** Both players and every stat sized to fill one phone screen, with none of the site's buttons, so a screenshot catches it all. */
+function ScreenshotView({ a, b, feed, onClose }: { a: PlayerStats; b: PlayerStats; feed: PlayerFeed; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    dialog.current?.showModal()
+    document.documentElement.classList.add('modal-open')
+    return () => document.documentElement.classList.remove('modal-open')
+  }, [])
+  return (
+    <dialog ref={dialog} className="cmp-shot" aria-label={`${a.name} and ${b.name} compared`} onClose={onClose} onClick={() => dialog.current?.close()}>
+      <button className="sr-only">Close</button>
+      <div className="cmp-head">
+        <Side p={a} />
+        <Side p={b} />
+      </div>
+      <div className="cmp-shot-stats">
+        {GROUPS.map((g) => (
+          <Fragment key={g.name}>
+            <h3>{g.name}</h3>
+            {g.stats.map((key) => <StatRow key={key} a={a} b={b} stat={key} feed={feed} />)}
+          </Fragment>
+        ))}
+      </div>
+      <p className="cmp-shot-foot">
+        <b>cbbscores.app</b>
+        <span>Bars are D-I percentiles · Through {monthDay(throughDate(feed))}</span>
+      </p>
+      <span className="cmp-shot-hint" aria-hidden>Tap anywhere to close</span>
+    </dialog>
+  )
+}
+
+function StatRow({ a, b, stat, feed }: { a: PlayerStats; b: PlayerStats; stat: StatKey; feed: PlayerFeed }) {
+  const lead = better(feed, a, b, stat)
+  return (
+    <div className="cmp-row" title={STATS[stat].about}>
+      <Half p={a} stat={stat} feed={feed} won={lead === a} />
+      <span className="cmp-label">{STATS[stat].label.replace(' per game', '')}</span>
+      <Half p={b} stat={stat} feed={feed} won={lead === b} right />
+    </div>
   )
 }
 

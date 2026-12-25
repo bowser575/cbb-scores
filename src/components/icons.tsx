@@ -109,6 +109,13 @@ export const People = (p: P) => (
   </svg>
 )
 
+export const Camera = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4.5 7h3l1.6-2.5h5.8L16.5 7h3A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-9A1.5 1.5 0 0 1 4.5 7z" />
+    <circle cx="12" cy="12.8" r="3.6" />
+  </svg>
+)
+
 export const ChevronRight = (p: P) => (
   <svg {...base({ viewBox: '0 0 8 14', strokeWidth: 2, ...p })}>
     <path d="M1.5 1.5 6.5 7l-5 5.5" />
