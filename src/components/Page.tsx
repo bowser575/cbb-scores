@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { ChevronLeft } from './icons'
-import { tabInfo } from './tabs'
+import { useTab } from './tabs'
 
 export interface BackState {
   back?: string
@@ -101,8 +101,7 @@ export function Page({
 export function BackButton() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { tab } = useParams()
-  const root = tabInfo(tab)
+  const root = useTab()
   const fromState = (location.state as BackState | null)?.back
   // Only pop history when we know what's underneath; otherwise go to the tab's root.
   const canPop = location.key !== 'default' && !!fromState

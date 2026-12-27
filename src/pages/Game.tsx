@@ -7,6 +7,7 @@ import { Link } from '../components/Link'
 import { CardSkeleton, RowsSkeleton } from '../components/Skeleton'
 import { BackButton, Page } from '../components/Page'
 import { Disclaimer, Empty, Segmented, TeamLogo, UpsetBadge } from '../components/ui'
+import { useTab } from '../components/tabs'
 import {
   betResult,
   BOX_COLUMNS,
@@ -35,7 +36,8 @@ import { pregameHomeChance } from '../lib/torvik'
 const TABS = ['box', 'team', 'shots', 'plays', 'flow'] as const
 
 export function GamePage() {
-  const { id = '', tab: navTab = 'scores' } = useParams()
+  const { id = '' } = useParams()
+  const navTab = useTab().id
   const { data, error, reload } = useResource(`game|${id}`, () => summary(id), (s) => refreshDelay([s.game]))
   const [tab, setTab] = useChoice('view', TABS)
   // The scoreboard hands over what it knows, so the score is up before the rest loads.

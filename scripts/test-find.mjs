@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
+import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 
-const { outputFiles } = await build({ entryPoints: [new URL('../src/lib/find.ts', import.meta.url).pathname], bundle: true, format: 'esm', write: false, define: { 'import.meta.env': '{}' } })
+const { outputFiles } = await build({ entryPoints: [fileURLToPath(new URL('../src/lib/find.ts', import.meta.url))], bundle: true, format: 'esm', write: false, define: { 'import.meta.env': '{}' } })
 const { find, PAGES } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString('base64')}`)
 
 const player = (id, name, team, minPct) => ({ id, name, team, minPct })

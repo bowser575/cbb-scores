@@ -1,11 +1,11 @@
 import type { CSSProperties } from 'react'
-import { useParams } from 'react-router-dom'
 import { Link } from './Link'
+import { useTab } from './tabs'
 import { longDate, ordinal } from '../lib/format'
 import { formatStat, REGULAR, STAT_GROUPS, STATS, throughDate, tier, type PlayerFeed, type PlayerStats } from '../lib/players'
 
 export function PlayerCard({ stats: p, feed }: { stats: PlayerStats; feed: PlayerFeed }) {
-  const { tab = 'scores' } = useParams()
+  const tab = useTab().id
   const regular = p.minPct >= REGULAR
   return (
     <section className="card pcard">
