@@ -5,6 +5,7 @@ import { RowsSkeleton, SlateSkeleton } from '../components/Skeleton'
 import { BackButton, Page } from '../components/Page'
 import { TeamStatSheet } from '../components/TeamStatSheet'
 import { Empty, GlassButton, Menu, Row, Section, Segmented, TeamLogo } from '../components/ui'
+import { useTab } from '../components/tabs'
 import { useAddress, useChoice } from '../lib/address'
 import { teamTint } from '../lib/colors'
 import { splitName, teamsById } from '../lib/directory'
@@ -17,7 +18,8 @@ import { formatChance } from '../lib/torvik'
 const TABS = ['schedule', 'stats', 'roster'] as const
 
 export function TeamPage() {
-  const { id = '', tab: navTab = 'scores' } = useParams()
+  const { id = '' } = useParams()
+  const navTab = useTab().id
   const info = teamsById.get(id)
   const favorites = useFavorites()
   const [tab, setTab] = useChoice('view', TABS)

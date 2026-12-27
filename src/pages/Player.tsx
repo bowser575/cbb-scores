@@ -6,6 +6,7 @@ import { BackButton, Page } from '../components/Page'
 import { PlayerCard } from '../components/PlayerCard'
 import { CardSkeleton, RowsSkeleton } from '../components/Skeleton'
 import { Empty, Headshot, Menu, TeamLogo } from '../components/ui'
+import { useTab } from '../components/tabs'
 import { careerStats, gameLog, player, type CareerStats, type GameLog } from '../lib/espn'
 import { teamTint } from '../lib/colors'
 import { monthDay, Season } from '../lib/format'
@@ -29,7 +30,8 @@ const LOG_COLUMNS = ['MIN', 'PTS', 'FG', '3PT', 'FT', 'REB', 'AST', 'TO', 'STL',
 const columnsIn = (labels: string[], wanted: string[]) => wanted.map((label) => ({ label, at: labels.indexOf(label) })).filter((c) => c.at >= 0)
 
 export function PlayerPage() {
-  const { id = '', tab: navTab = 'scores' } = useParams()
+  const { id = '' } = useParams()
+  const navTab = useTab().id
   const [params, setAddress] = useAddress()
   // Without one, ESPN picks the player's latest.
   const season = Season.all.find((y) => String(y) === params.get('season')) ?? null

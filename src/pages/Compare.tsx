@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { ClearCircle, People, Search, Share, WifiSlash } from '../components/icons'
 import { Link } from '../components/Link'
 import { BackButton, Page } from '../components/Page'
 import { CardSkeleton, RowsSkeleton } from '../components/Skeleton'
 import { Empty, GlassButton, Headshot, Row, Section, TeamLogo } from '../components/ui'
+import { useTab } from '../components/tabs'
 import { teamTint } from '../lib/colors'
 import { comparisonImage } from '../lib/comparisonImage'
 import { teamsById } from '../lib/directory'
@@ -74,7 +75,7 @@ export function ComparePage() {
 }
 
 function Side({ p, active, onChange }: { p?: PlayerStats; active: boolean; onChange: () => void }) {
-  const { tab = 'rankings' } = useParams()
+  const tab = useTab().id
   if (!p)
     return (
       <div className="cmp-side">
