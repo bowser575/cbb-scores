@@ -1,6 +1,6 @@
 name: Check pull request
 
-# Builds the site and runs every test before a merge. Publishes nothing.
+# Builds the site and runs the site and ratings tests before a merge. Publishes nothing.
 on:
   pull_request:
 

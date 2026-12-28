@@ -63,7 +63,7 @@ Percentiles are computed in the browser among players with at least 25% of their
 
 ## Deploy
 
-`.github/workflows/deploy.yml` builds and publishes to GitHub Pages on every push to `main`. In the repo's **Settings → Pages**, set **Source** to **GitHub Actions**. `.github/workflows/check.yml` builds the site and runs every test on each pull request, without publishing. Run the site's tests yourself with `npm test`.
+`.github/workflows/deploy.yml` builds and publishes to GitHub Pages on every push to `main`. In the repo's **Settings → Pages**, set **Source** to **GitHub Actions**. `.github/workflows/check.yml` builds the site and runs the site and ratings tests on each pull request, without publishing. A few ratings tests need a local database and are skipped there. Run the site's tests yourself with `npm test`.
 
 ## Layout
 
