@@ -34,7 +34,7 @@ jobs:
     outputs:
       due: ${{ steps.check.outputs.due }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: wait
         shell: bash
         run: python3 -m ratings.ready "$GITHUB_RUN_NUMBER" | tee -a "$GITHUB_OUTPUT"
@@ -55,7 +55,7 @@ jobs:
     concurrency:
       group: ratings-${{ github.ref }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Published files and the pick log live on their own branch, so that every save has a public time.
       - name: Open the data branch
         run: |
@@ -72,7 +72,7 @@ jobs:
         env:
           # Trial updates, manual runs, and re-runs after a failure.
           ALWAYS: ${{ (github.event_name == 'push' && github.ref != 'refs/heads/main') || github.event_name == 'workflow_dispatch' || github.run_attempt > 1 }}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: steps.check.outputs.due == 'true' || github.event_name == 'push'
         with:
           python-version: '3.12'
