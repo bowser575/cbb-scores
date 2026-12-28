@@ -7,6 +7,7 @@ import { router } from './App'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <RouterProvider router={router} />
+    {/* Finish each address change right away, so a quick second click builds on the first. */}
+    <RouterProvider router={router} useTransitions={false} />
   </StrictMode>,
 )
