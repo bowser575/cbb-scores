@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { MonthCalendar } from '../components/DatePicker'
 import { GameList } from '../components/GameList'
 import { Basketball, Calendar, ChevronDown, ChevronLeft, ChevronRight, WifiSlash } from '../components/icons'
 import { Link } from '../components/Link'
+import { usePageTitle } from '../components/Page'
 import { SlateSkeleton } from '../components/Skeleton'
 import { Disclaimer, Empty, GlassButton, Sheet } from '../components/ui'
 import { useAddress, useSavedChoice } from '../lib/address'
@@ -40,7 +41,7 @@ export function ScoresPage() {
   const [legacyView] = useStored('view', ALL_DIVISION_I)
   const [filter, setFilter] = useSavedChoice('show', 'score-filter', FILTER_IDS, legacyView)
   const [group, setGroup] = useSavedChoice('conf', 'score-group', GROUP_IDS, legacyView)
-  useEffect(() => { document.title = 'Scoreboard · CBB Scores' }, [])
+  usePageTitle('Scoreboard')
   const [picking, setPicking] = useState(false)
   const favorites = useFavorites()
   const { data: predictions, error: predictionError } = useResource('model', modelFeed, () => 15 * 60_000)

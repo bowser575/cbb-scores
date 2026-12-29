@@ -1,7 +1,21 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { pagePath, track } from '../lib/analytics'
 import { ChevronLeft } from './icons'
 import { useTab } from './tabs'
+
+// Wait for the title on player and game pages. Only a new screen counts as a view.
+export function usePageTitle(title: string) {
+  const { pathname } = useLocation()
+  const viewed = useRef('')
+  useEffect(() => {
+    document.title = title ? `${title} · CBB Scores` : 'CBB Scores'
+    const url = pagePath(pathname)
+    if (!title || !url || viewed.current === url) return
+    viewed.current = url
+    void track({ url, title })
+  }, [pathname, title])
+}
 
 export interface BackState {
   back?: string
@@ -40,9 +54,7 @@ export function Page({
   const bar = useRef<HTMLElement>(null)
   const largeTitle = useRef<HTMLHeadingElement>(null)
 
-  useEffect(() => {
-    document.title = title ? `${title} · CBB Scores` : 'CBB Scores'
-  }, [title])
+  usePageTitle(title)
 
   useEffect(() => {
     let frame = 0

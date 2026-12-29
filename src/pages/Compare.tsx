@@ -6,6 +6,7 @@ import { BackButton, Page } from '../components/Page'
 import { CardSkeleton, RowsSkeleton } from '../components/Skeleton'
 import { Empty, GlassButton, Headshot, Row, Section, TeamLogo } from '../components/ui'
 import { useTab } from '../components/tabs'
+import { track } from '../lib/analytics'
 import { teamTint } from '../lib/colors'
 import { comparisonImage } from '../lib/comparisonImage'
 import { teamsById } from '../lib/directory'
@@ -27,6 +28,11 @@ export function ComparePage() {
   const find = (slot: Slot) => feed?.players.find((p) => p.id === params.get(slot))
   const a = find('a')
   const b = find('b')
+  const pair = a && b ? [a.name, b.name].sort().join(' vs ') : null
+  useEffect(() => {
+    if (pair) void track({ url: '/compare', title: 'Compare Players', name: 'Player comparison', data: { pair } })
+  }, [pair])
+
   const picking: Slot | null = changing ?? (!a ? 'a' : !b ? 'b' : null)
   const choose = (p: PlayerStats) => {
     const next = new URLSearchParams(params)

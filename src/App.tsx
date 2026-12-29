@@ -13,6 +13,7 @@ import { Search, WifiSlash } from './components/icons'
 import { TABS, type TabId } from './components/tabs'
 import { Empty } from './components/ui'
 import { keepTapsDuringTransitions } from './lib/taps'
+import { AnalyticsPage } from './pages/Analytics'
 import { ComparePage } from './pages/Compare'
 import { GamePage } from './pages/Game'
 import { PlayerPage } from './pages/Player'
@@ -125,6 +126,8 @@ function Crash() {
 }
 
 export const router = createHashRouter([
+  { path: 'exclude', element: <AnalyticsPage exclude /> },
+  { path: 'analytics', element: <AnalyticsPage /> },
   {
     element: <Layout />,
     errorElement: <Crash />,

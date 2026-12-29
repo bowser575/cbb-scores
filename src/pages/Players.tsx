@@ -2,6 +2,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, ty
 import { useSearchParams } from 'react-router-dom'
 import { ChevronDown, ClearCircle, Filter, People, Search, WifiSlash } from '../components/icons'
 import { Link } from '../components/Link'
+import { usePageTitle } from '../components/Page'
 import { CardSkeleton, RowsSkeleton } from '../components/Skeleton'
 import { Empty, Sheet, TeamLogo } from '../components/ui'
 import { teamsById } from '../lib/directory'
@@ -63,7 +64,7 @@ export function PlayersPage() {
     setSearch({ ...search, ...change })
     setShown(PAGE)
   }
-  useEffect(() => { document.title = 'Players · CBB Scores' }, [])
+  usePageTitle('Players')
 
   // Lets the sliders move freely while the list catches up.
   const settled = useDeferredValue(search)

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { To } from 'react-router-dom'
+import { configured } from '../lib/analytics'
 import { logoURL } from '../lib/espn'
 import { useDarkMode } from '../lib/hooks'
 import { Check, ChevronRight, People } from './icons'
@@ -189,6 +190,7 @@ export function Disclaimer({ aboveFab }: { aboveFab?: boolean }) {
     <p className={`disclaimer ${aboveFab ? 'above-fab' : ''}`}>
       Not affiliated with the NCAA, ESPN, or any school or sportsbook. Team names and logos are trademarks of their
       owners. Data and odds from ESPN; odds are for information only.
+      {configured && <> <a href="#/analytics">Analytics preferences</a></>}
     </p>
   )
 }
