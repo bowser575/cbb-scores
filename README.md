@@ -65,6 +65,14 @@ Percentiles are computed in the browser among players with at least 25% of their
 
 `.github/workflows/deploy.yml` builds and publishes to GitHub Pages on every push to `main`. In the repo's **Settings → Pages**, set **Source** to **GitHub Actions**. `.github/workflows/check.yml` builds the site and runs the site and ratings tests on each pull request, without publishing. A few ratings tests need a local database and are skipped there. Run the site's tests yourself with `npm test`.
 
+## Site analytics
+
+The Pages build reads the public Umami Cloud website ID from the GitHub Actions repository variable `UMAMI_WEBSITE_ID`. Add `cbbscores.app` in Umami, set the variable to the website ID and deploy. Removing it and redeploying turns off collection. Only production builds on `cbbscores.app` load the script. The dashboard stays private unless you enable sharing in Umami.
+
+Open [Exclude my visits](https://cbbscores.app/#/exclude) once in each browser. Clearing site storage resets the choice. In the installed app, open **Analytics preferences** at the bottom of Scores and choose **Exclude my visits**. The same preferences let you undo the exclusion. Browsers with Do Not Track set to 1 or inaccessible local storage skip analytics.
+
+Umami counts screen views by section or by game, team and player ID. Page titles identify the matchup, team or player. Opening a completed comparison or changing the pair records a **Player comparison** event with the two player names. Search terms, query parameters, filter changes and automatic score updates are excluded. The initial referrer is limited to its origin.
+
 ## Layout
 
 ```

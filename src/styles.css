@@ -629,6 +629,17 @@ html[data-nav='none']::view-transition-old(root), html[data-nav='none']::view-tr
 
 .text-button:active { opacity: 0.5; }
 
+.analytics {
+  max-width: 460px;
+  margin: 0 auto;
+  padding: calc(var(--safe-top) + 48px) 24px 24px;
+  line-height: 1.5;
+  text-align: center;
+}
+.analytics p { margin: 20px 0; color: var(--label-2); }
+.analytics [role=status] { font-weight: 600; color: var(--label); }
+.analytics a, .disclaimer a { text-decoration: underline; }
+
 .disclaimer {
   margin: 4px 0 24px;
   padding: 0 4px;
